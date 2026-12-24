@@ -1,4 +1,6 @@
 @echo off
+rem do not run programs that merely sit in this folder
+set "NoDefaultCurrentDirectoryInExePath=1"
 chcp 949 >nul
 
 REM === Double click opens the dashboard window. "--classic" keeps this black window ===
@@ -92,7 +94,10 @@ goto :SKIP_BACKUP
 
 :DO_BACKUP
 rem keep earlier copies: move the previous one to the next free number first
-set "BK=%SCRIPT_DIR%\firebase-tools.json.backup"
+rem not the kit folder: it is the project folder, and a deploy could publish the copy
+set "BKDIR=%USERPROFILE%\firebase-kit-backup"
+if not exist "%BKDIR%\" mkdir "%BKDIR%" >nul 2>&1
+set "BK=%BKDIR%\firebase-tools.json.backup"
 if not exist "%BK%" goto :BK_COPY
 set /a BKN=1
 :BK_NEXT
@@ -105,9 +110,9 @@ echo (이전 사본도 남겨 뒀습니다. 여기에도 로그인 정보가 들어 있습니다)
 :BK_COPY
 copy /Y "%FB_JSON_SRC%" "%BK%" >nul 2>&1
 if errorlevel 1 goto :BACKUP_FAILED
-echo Backup saved to: !SCRIPT_DIR!\firebase-tools.json.backup
+echo Backup saved to: !BKDIR!\firebase-tools.json.backup
 echo (백업 저장 완료. 로그인 정보가 들어 있으니 남에게 주지 마세요)
-echo Backup: !SCRIPT_DIR!\firebase-tools.json.backup >> "%LOG_FILE%" 2>nul
+echo Backup: !BKDIR!\firebase-tools.json.backup >> "%LOG_FILE%" 2>nul
 
 :SKIP_BACKUP
 echo.

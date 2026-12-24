@@ -56,7 +56,7 @@
 | **Windows 10 / 11** | ✅ Required | This kit is for Windows only. |
 | **Internet connection** | ✅ Required | Needed for install, login, and deploy. |
 | **Edge or Chrome** | For the dashboard | Windows ships with Edge. If neither can be opened, the black-window mode opens instead. |
-| **Node.js** (includes npm) | ✅ Required | The **engine** firebase-tools runs on. **You don't need it beforehand** — the installer **offers to install it automatically.** |
+| **Node.js** 22 or newer (includes npm) | ✅ Required | The **engine** firebase-tools runs on. **You don't need it beforehand** — the installer **offers to install it automatically.** |
 | **Google account** | Required to use | Needed for login / projects / deploy. (Not needed just to install.) |
 
 > When you open `시작하기.bat`, the top of the window automatically shows whether Node.js, Firebase, and login are ready.
@@ -149,7 +149,7 @@ If the dashboard cannot open -> the previous black window opens instead.
 | Login data | `C:\Users\<you>\.config\configstore\firebase-tools.json` |
 | Install log | `firebase_install.log` inside the kit folder (`%TEMP%` if the folder is not writable) |
 | Uninstall log | `firebase_uninstall.log` inside the kit folder (`%TEMP%` if the folder is not writable) |
-| Settings copy (only if you ask) | `firebase-tools.json.backup` in the kit folder; earlier copies as `.backup2`, `.backup3` … |
+| Settings copy (only if you ask) | `C:\Users\<you>\firebase-kit-backup\firebase-tools.json.backup`; earlier copies as `.backup2`, `.backup3` … (outside the kit folder) |
 
 ---
 
@@ -208,7 +208,7 @@ You **don't need to memorize commands.** Just click and the kit runs it for you.
 - **No administrator rights are needed for install or uninstall.** firebase-tools is installed/removed only in **your user folder** (`AppData\Roaming\npm`), so no Yes/No admin popup appears.
   - Exception: only when **Node.js is missing and auto-installed** may a Windows permission window appear once (to install the engine) → **[Yes]**, it's safe.
 - **Deploy** and **uninstall** ask for **one confirmation** (dashboard: one button / black window: `Y` + Enter; Enter alone cancels).
-- **Uninstall** keeps **no settings copy** unless you ask (dashboard: checkbox / black window: `B` + Enter). The copy (`firebase-tools.json.backup`, earlier ones `.backup2` …) **contains login data — do not share it.**
+- **Uninstall** keeps **no settings copy** unless you ask (dashboard: checkbox / black window: `B` + Enter). The copy is saved in `firebase-kit-backup` in your user folder (outside the kit folder, so a deploy cannot pick it up). If an older version left a `firebase-tools.json.backup*` in the kit folder, move or delete it. The copy (`firebase-tools.json.backup`, earlier ones `.backup2` …) **contains login data — do not share it.**
 - **Uninstall** keeps **your code files, Node.js, and your data on Google's servers** intact. It removes firebase-tools and its settings/cache, and also empties the npm temporary cache.
 
 ---

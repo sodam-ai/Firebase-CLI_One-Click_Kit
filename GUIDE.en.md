@@ -91,7 +91,7 @@ Order matters: **Login → Create project → Deploy**
 2. **Press one button** on the confirm screen
 3. It is cleanly removed.
 
-A settings copy is kept **only if you ask** (checkbox on the confirm screen / `B` in the black window). It is saved in the kit folder as `firebase-tools.json.backup`, and earlier copies get a number such as `.backup2`. It **contains login data — do not share it.**
+A settings copy is kept **only if you ask** (checkbox on the confirm screen / `B` in the black window). It is saved as `firebase-tools.json.backup` in `firebase-kit-backup` inside your user folder, and earlier copies get a number such as `.backup2`. It **contains login data — do not share it.**
 
 **Rest assured:** even after removal,
 - your **code files** stay,

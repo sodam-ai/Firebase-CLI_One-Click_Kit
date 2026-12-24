@@ -1,4 +1,6 @@
 @echo off
+rem do not run programs that merely sit in this folder
+set "NoDefaultCurrentDirectoryInExePath=1"
 chcp 65001 >nul
 title Firebase Kit - Start Here (Korean)
 cd /d "%~dp0"

@@ -5,6 +5,8 @@ param(
     [ValidateSet('home', 'install', 'uninstall')][string]$Screen = 'home'
 )
 $ErrorActionPreference = 'Stop'
+# child cmd windows must not run programs that merely sit in the kit folder
+$env:NoDefaultCurrentDirectoryInExePath = '1'
 $root = Split-Path -Parent $PSScriptRoot
 $script:lastPing = Get-Date
 $script:byeAt = $null
