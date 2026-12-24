@@ -43,15 +43,24 @@ function Add-NpmPrefix {
     if (($env:Path -split ';') -notcontains $prefix) { $env:Path = $prefix + ';' + $env:Path }
 }
 
-# first output line of a tool, or $null
+# first output line of a tool, or $null; a tool that does not answer in time is ended
 function Get-ToolLine([string]$line) {
-    $old = $ErrorActionPreference
-    $ErrorActionPreference = 'SilentlyContinue'
     try {
-        $out = @(& $env:ComSpec /d /c "$line 2>nul")
-        if ($LASTEXITCODE -ne 0 -or $out.Count -eq 0) { return $null }
-        return ([string]$out[0]).Trim()
-    } finally { $ErrorActionPreference = $old }
+        $psi = New-Object Diagnostics.ProcessStartInfo $env:ComSpec, ('/d /s /c "' + $line + ' 2>nul"')
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $psi.RedirectStandardInput = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.StandardOutputEncoding = [Console]::OutputEncoding
+        $p = [Diagnostics.Process]::Start($psi)
+        $p.StandardInput.Close()
+        $read = $p.StandardOutput.ReadToEndAsync()
+        if (-not $p.WaitForExit(10000)) { Stop-Tree $p; return $null }
+        if ($p.ExitCode -ne 0 -or -not $read.Wait(2000)) { return $null }
+        $first = @($read.Result -split "`r?`n")[0]
+        if (-not $first) { return $null }
+        return $first.Trim()
+    } catch { return $null }
 }
 
 function Get-ToolVersion([string]$name, [string]$arg) {
@@ -63,7 +72,8 @@ function Get-ToolVersion([string]$name, [string]$arg) {
 function Test-LoggedIn {
     $cfg = Join-Path $env:USERPROFILE '.config\configstore\firebase-tools.json'
     if (-not (Test-Path -LiteralPath $cfg)) { return $false }
-    $txt = [IO.File]::ReadAllText($cfg)
+    # locked means firebase is writing it right now, so it is in use
+    try { $txt = [IO.File]::ReadAllText($cfg) } catch { return $true }
     return [bool]($txt -match '"user"' -or $txt -match '"tokens"')
 }
 
@@ -149,6 +159,14 @@ $terminalItems = @{
     'init' = 9; 'projects' = 10; 'use' = 11; 'current' = 12; 'serve' = 13; 'emulators' = 14; 'deploy' = 15
     'deploy-hosting' = 16; 'deploy-functions' = 17; 'sites' = 18; 'logs' = 19; 'help' = 20; 'where' = 24; 'custom' = 25
 }
+# not Start-Process: its -WorkingDirectory reads [ ] in a folder name as wildcards
+function Start-Console([string]$arguments) {
+    $psi = New-Object Diagnostics.ProcessStartInfo $env:ComSpec, $arguments
+    $psi.WorkingDirectory = $root
+    if ($env:KIT_HIDE_WINDOW) { $psi.WindowStyle = 'Hidden' }
+    [Diagnostics.Process]::Start($psi) | Out-Null
+}
+
 $terminalBats = @{ 'install' = 'INSTALL.bat'; 'uninstall' = 'UNINSTALL.bat' }
 # these close their window by themselves when they succeed
 $terminalDirect = @{ 'login' = 'firebase login'; 'reauth' = 'firebase login --reauth' }
@@ -191,13 +209,20 @@ function Invoke-Run($body) {
     if ($act -ceq 'update') { Start-Run $act 'npm install -g firebase-tools' $null 1800; return '' }
     if ($act -ceq 'use') {
         $id = [string]$body.project
-        if ($id -cnotmatch '^[a-z0-9-]{4,40}\z') { return 'project' }
+        if ($id -cnotmatch '^[a-z0-9][a-z0-9-]{3,39}\z') { return 'project' }
         Start-Run $act "firebase use $id --non-interactive" $null $readLimit; return ''
     }
     if ($deployJobs.ContainsKey($act)) {
         if (-not $confirmed) { return 'confirm' }
         if (-not (Test-Path -LiteralPath (Join-Path $root 'firebase.json'))) { return 'no-project' }
-        Start-Run $act $deployJobs[$act] $null 1800; return ''
+        $line = $deployJobs[$act]
+        $id = [string]$body.project
+        if ($id) {
+            # deploy exactly where the confirm screen said, even if another window changed it
+            if ($id -cnotmatch '^[a-z0-9][a-z0-9-]{3,39}\z') { return 'project' }
+            $line += " --project $id"
+        }
+        Start-Run $act $line $null 1800; return ''
     }
     if ($act -ceq 'install') {
         $node = 'N'; if ($body.nodeAuto) { $node = 'Y' }
@@ -278,7 +303,7 @@ function Open-Terminal([string]$act) {
         }
         Update-Path
         Add-NpmPrefix
-        Start-Process -FilePath $env:ComSpec -ArgumentList ('/s /c "' + $line + '"') -WorkingDirectory $root
+        Start-Console ('/s /c "' + $line + '"')
         return $true
     }
     if ($terminalBats.ContainsKey($act)) { $bat = Join-Path $root $terminalBats[$act]; $rest = '--classic' }
@@ -289,7 +314,7 @@ function Open-Terminal([string]$act) {
         Add-Content -LiteralPath (Join-Path $WorkDir 'terminal.log') -Value ('"' + $bat + '" ' + $rest + ' gui=' + $gui)
         return $true
     }
-    Start-Process -FilePath $env:ComSpec -ArgumentList ('/s /k ""' + $bat + '" ' + $rest + '"') -WorkingDirectory $root
+    Start-Console ('/s /k ""' + $bat + '" ' + $rest + '"')
     return $true
 }
 

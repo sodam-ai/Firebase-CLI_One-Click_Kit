@@ -28,6 +28,8 @@ cd /d "%SCRIPT_DIR%"
 
 REM === Log file for the uninstall ===
 set "LOG_FILE=%SCRIPT_DIR%\firebase_uninstall.log"
+rem a log we cannot write would silently skip every command that appends to it
+(call ) 2>nul >>"%LOG_FILE%" || set "LOG_FILE=%TEMP%\firebase_uninstall.log"
 
 REM === Add npm global folder to PATH for this session ===
 set "NPM_PREFIX="
@@ -38,7 +40,7 @@ if defined NPM_PREFIX set "PATH=%NPM_PREFIX%;%PATH%"
 REM === Start uninstall log ===
 echo Firebase Tools uninstall log > "%LOG_FILE%" 2>nul
 echo Started at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-echo Folder: %SCRIPT_DIR% >> "%LOG_FILE%" 2>nul
+echo Folder: !SCRIPT_DIR! >> "%LOG_FILE%" 2>nul
 
 echo.
 echo ==============================================
@@ -60,8 +62,8 @@ echo    - Your code projects            (내 코드 파일)
 echo    - Node.js and npm               (Node.js 와 npm)
 echo    - Firebase data on Google       (구글 서버의 데이터)
 echo.
-echo  Folder / 폴더: %SCRIPT_DIR%
-echo  Log file / 기록: firebase_uninstall.log
+echo  Folder / 폴더: !SCRIPT_DIR!
+echo  Log file / 기록: !LOG_FILE!
 echo ==============================================
 echo.
 
@@ -89,11 +91,23 @@ echo (백업할 설정 파일이 없어 건너뜁니다.)
 goto :SKIP_BACKUP
 
 :DO_BACKUP
-copy /Y "%FB_JSON_SRC%" "%SCRIPT_DIR%\firebase-tools.json.backup" >nul 2>&1
+rem keep earlier copies: move the previous one to the next free number first
+set "BK=%SCRIPT_DIR%\firebase-tools.json.backup"
+if not exist "%BK%" goto :BK_COPY
+set /a BKN=1
+:BK_NEXT
+set /a BKN+=1
+if exist "%BK%%BKN%" goto :BK_NEXT
+copy "%BK%" "%BK%%BKN%" >nul 2>&1
 if errorlevel 1 goto :BACKUP_FAILED
-echo Backup saved to: %SCRIPT_DIR%\firebase-tools.json.backup
+echo Earlier copy kept as: !BK!!BKN!
+echo (이전 사본도 남겨 뒀습니다. 여기에도 로그인 정보가 들어 있습니다)
+:BK_COPY
+copy /Y "%FB_JSON_SRC%" "%BK%" >nul 2>&1
+if errorlevel 1 goto :BACKUP_FAILED
+echo Backup saved to: !SCRIPT_DIR!\firebase-tools.json.backup
 echo (백업 저장 완료. 로그인 정보가 들어 있으니 남에게 주지 마세요)
-echo Backup: %SCRIPT_DIR%\firebase-tools.json.backup >> "%LOG_FILE%" 2>nul
+echo Backup: !SCRIPT_DIR!\firebase-tools.json.backup >> "%LOG_FILE%" 2>nul
 
 :SKIP_BACKUP
 echo.

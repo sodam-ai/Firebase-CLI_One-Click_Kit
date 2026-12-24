@@ -365,6 +365,7 @@ function done(act,res,stopped,err){
     if(res.latest===res.mine){v=['ok','이미 최신이에요','내 버전: '+res.mine];}
     else{v=['warn','업데이트가 있어요','내 버전 '+res.mine+' → 최신 '+res.latest];main.textContent='업데이트';main.onclick=function(){start('update');};main.hidden=false;}
   }
+  if(!err&&!stopped&&act==='checknew'&&res.rc===0&&res.latest&&!res.mine){v=['warn','먼저 설치가 필요해요',NEED_INSTALL];main.textContent='설치하기';main.onclick=install;main.hidden=false;}
   if(act==='install'&&res.rc===0){main.textContent='로그인';main.onclick=function(){terminal('login');};main.hidden=false;}
   if(act==='install'&&res.rc===7){main.textContent='설치하기';main.onclick=install;main.hidden=false;}
   $('#doneBox').className='banner '+v[0];
@@ -400,9 +401,9 @@ function pickProject(){
   if(S.info&&!S.info.hasProject){done('use',{rc:1,text:''},false);return;}
   runView('projects');$('#runTitle').textContent='프로젝트 목록을 가져오는 중…';
   job({act:'projects'},onRunText,function(res,err){
-    S.run=null;
+    var stopped=S.run&&S.run.stopped;S.run=null;
     if(!res){done('projects',{rc:-1,text:''},false,err);return;}
-    done('projects',res,false);
+    done('projects',res,stopped);
     if(res.rc===0){
       var v=projectList(res.text,true);
       $('#doneBox').className='banner '+v[0];$('#doneTitle').textContent=v[1];$('#doneMsg').textContent=v[2];
@@ -437,12 +438,17 @@ function confirmScreen(act){
     $('#cfProj').textContent='확인하는 중…';
     if(!i.hasProject){$('#cfProj').textContent='이 폴더에는 프로젝트 설정이 없어요';$('#cfInit').hidden=false;}
     else{
-      job({act:'current'},function(){},function(res){
-        if(S.confirm!==c)return;
-        if(res&&res.rc===0&&res.project){c.ready=true;$('#cfProj').textContent=res.project;}
-        else{$('#cfProj').textContent=res?'고른 프로젝트가 없어요':'확인하지 못했어요. 잠시 뒤 다시 해 주세요.';$('#cfPick').hidden=false;}
-        goState();
-      });
+      /* the check from a moment ago may still be finishing: try again a few times */
+      var ask=function(tries){
+        job({act:'current'},function(){},function(res,err){
+          if(S.confirm!==c)return;
+          if(!res&&err==='busy'&&tries<8){setTimeout(function(){if(S.confirm===c)ask(tries+1);},1000);return;}
+          if(res&&res.rc===0&&res.project){c.ready=true;c.project=res.project;$('#cfProj').textContent=res.project;}
+          else{$('#cfProj').textContent=res?'고른 프로젝트가 없어요':'확인하지 못했어요. 잠시 뒤 다시 해 주세요.';$('#cfPick').hidden=false;}
+          goState();
+        });
+      };
+      ask(0);
     }
   }
   goState();show('confirm');
@@ -467,6 +473,7 @@ $('#cfGo').addEventListener('click',function(){
   var c=S.confirm;if(!c)return;S.confirm=null;
   var x={confirm:'YES'};
   if(c.act==='uninstall')x.backup=$('#cfBackup').checked;
+  if(c.project)x.project=c.project;
   start(c.act,x);
 });
 $('#cfInit').addEventListener('click',function(){terminal('init');});

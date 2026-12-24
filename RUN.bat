@@ -60,7 +60,7 @@ echo ==============================================
 echo  You have / 현재 버전:  v!FB_LOCAL!
 echo  Newest   / 최신 버전:  v!FB_LATEST!
 echo  Tip / 안내:  !UPDATE_NOTE!
-echo  Folder / 폴더:  %SCRIPT_DIR%
+echo  Folder / 폴더:  !SCRIPT_DIR!
 echo ==============================================
 echo.
 echo   FIRST TIME? Order:  1 (login) ^> 9 (make project) ^> 15 (deploy)
@@ -316,7 +316,7 @@ cls
 echo.
 echo --- MAKE A NEW FIREBASE PROJECT HERE (새 프로젝트 만들기) ---
 echo.
-echo Folder / 폴더: %SCRIPT_DIR%
+echo Folder / 폴더: !SCRIPT_DIR!
 echo.
 echo Firebase will ask you some questions.
 echo (Firebase가 영어로 몇 가지 질문을 합니다.)

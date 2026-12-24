@@ -8,7 +8,7 @@ ui-debug.log
 
 # --- Firebase local artifacts (if a project is initialized inside this folder) ---
 .firebase/
-firebase-tools.json.backup
+firebase-tools.json.backup*
 
 # --- Backups / temp ---
 *.bak

@@ -20,9 +20,9 @@ function Test([string]$name, [scriptblock]$body) {
     finally { foreach ($s in $script:sandboxes) { Remove-Sandbox $s } }
 }
 
-function New-Sandbox {
+function New-Sandbox([string]$kitName = $KitName) {
     $base = Join-Path ([IO.Path]::GetTempPath()) ('fbkit-test-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-    $kit = Join-Path $base $KitName
+    $kit = Join-Path $base $kitName
     $bin = Join-Path $base 'bin'
     $userDir = Join-Path $base 'user'
     foreach ($d in $kit, $bin, $userDir, "$base\appdata", "$base\local", "$base\pf", "$base\tmp", "$userDir\.config\configstore") {
@@ -78,7 +78,7 @@ function New-Psi($sb, [hashtable]$extra, [string]$file, [string]$arguments) {
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardInput = $true
-    foreach ($k in @('KIT_GUI', 'KIT_ANS_NODE', 'KIT_ANS_CONFIRM', 'KIT_ANS_BACKUP', 'FAKE_FAIL', 'FAKE_SLEEP', 'KIT_NO_BROWSER', 'KIT_NO_WINDOW', 'KIT_READY_SECONDS', 'KIT_LIMIT_SECONDS', 'FAKE_PROJECT')) {
+    foreach ($k in @('KIT_GUI', 'KIT_ANS_NODE', 'KIT_ANS_CONFIRM', 'KIT_ANS_BACKUP', 'FAKE_FAIL', 'FAKE_SLEEP', 'KIT_NO_BROWSER', 'KIT_NO_WINDOW', 'KIT_HIDE_WINDOW', 'KIT_READY_SECONDS', 'KIT_LIMIT_SECONDS', 'FAKE_PROJECT')) {
         $psi.EnvironmentVariables.Remove($k)
     }
     foreach ($k in $sb.Env.Keys) { $psi.EnvironmentVariables[$k] = [string]$sb.Env[$k] }
@@ -862,6 +862,105 @@ Test 'review: a logged out account is not reported as a green success' {
     $h = Get-Page
     Assert ($h -match "act==='whoami'&&S\.info&&!S\.info\.loggedIn") 'whoami'
     Assert ($h -notmatch 'id="cfBackup" checked') 'backup is pre-checked'
+}
+
+# ---------- pre-release check ----------
+Write-Host 'pre-release check'
+
+Test 'install still runs npm when the log file cannot be written' {
+    $sb = New-Sandbox
+    New-Item -ItemType Directory -Path (Join-Path $sb.Root 'firebase_install.log') | Out-Null
+    $r = Invoke-Bat $sb 'INSTALL.bat' @{}
+    Assert ((Get-Calls $sb) -match 'npm install -g firebase-tools') "npm install never ran`n$($r.out)"
+    AssertEq $r.rc 0 'exit code'
+}
+
+Test 'uninstall still removes the program when the log file cannot be written' {
+    $sb = New-Sandbox
+    New-Item -ItemType Directory -Path (Join-Path $sb.Root 'firebase_uninstall.log') | Out-Null
+    $r = Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES' }
+    Assert ((Get-Calls $sb) -match 'npm uninstall -g firebase-tools') "npm uninstall never ran`n$($r.out)"
+}
+
+Test 'a second settings copy keeps the first one' {
+    $sb = New-Sandbox
+    $copy = Join-Path $sb.Root 'firebase-tools.json.backup'
+    Set-Content -LiteralPath $sb.Login -Value '{"user":{"email":"first@example.com"}}'
+    Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES'; KIT_ANS_BACKUP = 'Y' } | Out-Null
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $sb.Login) | Out-Null
+    Set-Content -LiteralPath $sb.Login -Value '{}'
+    Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES'; KIT_ANS_BACKUP = 'Y' } | Out-Null
+    $all = @(Get-ChildItem -LiteralPath $sb.Root -Filter 'firebase-tools.json.backup*' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw })
+    Assert (($all -join ' ') -match 'first@example.com') 'the first copy was overwritten'
+    AssertEq (Get-Content -LiteralPath $copy -Raw).Trim() '{}' 'the usual name holds the newest copy'
+    Assert ((Get-Content -LiteralPath (Join-Path $Repo '.gitignore') -Raw) -match 'firebase-tools\.json\.backup\*') 'older copies must be ignored by git too'
+}
+
+Test 'a folder name with & is not run as a command' {
+    $sb = New-Sandbox 'a & b (1)'
+    $r = Invoke-Bat $sb 'INSTALL.bat' @{}
+    Assert ($r.out.Contains($sb.Root)) "the folder line is broken`n$($r.out)"
+    Assert ((Get-Content -LiteralPath (Join-Path $sb.Root 'firebase_install.log') -Raw).Contains($sb.Root)) 'the log line is broken'
+}
+
+Test 'status still answers when a tool hangs' {
+    $sb = New-Sandbox
+    Set-Content -LiteralPath (Join-Path $sb.Bin 'firebase.cmd') -Encoding ASCII -Value "@echo off`r`nping -n 40 127.0.0.1 >nul"
+    $s = Start-Server $sb @{}
+    $r = Api $s '/api/status'
+    AssertEq $r.code 200 'status'
+}
+
+Test 'status still answers while the login file is locked' {
+    $sb = New-Sandbox
+    $s = Start-Server $sb @{}
+    $fs = New-Object IO.FileStream($sb.Login, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    try { $r = Api $s '/api/status' } finally { $fs.Close() }
+    AssertEq $r.code 200 'status'
+}
+
+Test 'black window opens when the folder name has [ ]' {
+    $sb = New-Sandbox '[dev] kit [1]'
+    $s = Start-Server $sb @{ KIT_NO_WINDOW = ''; KIT_HIDE_WINDOW = '1' }
+    $r = Api $s '/api/terminal' @{ act = 'node' }
+    AssertEq $r.code 200 'terminal'
+    Start-Sleep -Seconds 2
+    $leaf = Split-Path -Leaf $sb.Base
+    $c = @(Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like "*$leaf*--classic 7*" })
+    Assert ($c.Count -ge 1) 'no black window process'
+}
+
+Test 'use and deploy refuse a project id that looks like an option' {
+    $sb = New-Sandbox
+    Set-Content -LiteralPath (Join-Path $sb.Root 'firebase.json') -Value '{}'
+    $s = Start-Server $sb @{}
+    AssertEq (Api $s '/api/run' @{ act = 'use'; project = '--clear' }).code 400 'use --clear'
+    AssertEq (Api $s '/api/run' @{ act = 'deploy'; confirm = 'YES'; project = '--force' }).code 400 'deploy --force'
+    AssertEq (Api $s '/api/run' @{ act = 'deploy'; confirm = 'YES'; project = 'a b&calc' }).code 400 'deploy injection'
+    Assert ((Get-Calls $sb) -notmatch 'firebase (use|deploy)') 'nothing must run'
+}
+
+Test 'deploy goes to the project shown on the confirm screen' {
+    $sb = New-Sandbox
+    Set-Content -LiteralPath (Join-Path $sb.Root 'firebase.json') -Value '{}'
+    $s = Start-Server $sb @{}
+    Run-Job $s @{ act = 'deploy-hosting'; confirm = 'YES'; project = 'demo-project-1' } | Out-Null
+    Assert ((Get-Calls $sb) -match 'deploy --only hosting --non-interactive --project demo-project-1') "calls:`n$(Get-Calls $sb)"
+    Assert ((Get-Page) -match 'x\.project=c\.project') 'the page must send the project it showed'
+}
+
+Test 'page: stop, missing tool and busy check are reported honestly' {
+    $h = Get-Page
+    Assert ($h -match "done\('projects',res,stopped\)") 'stopping the project list must say stopped'
+    Assert ($h -match "act==='checknew'&&res\.rc===0&&res\.latest&&!res\.mine") 'checking for a new version without the tool must not say success'
+    Assert ($h -match "err==='busy'&&tries<") 'the confirm screen must try again while the last check is finishing'
+}
+
+Test 'published PDFs carry no link into this PC' {
+    foreach ($f in Get-ChildItem -LiteralPath $Repo -Filter *.pdf) {
+        $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($f.FullName))
+        Assert (-not $raw.Contains('file:///')) "$($f.Name) has a local file link"
+    }
 }
 
 # ---------- summary ----------

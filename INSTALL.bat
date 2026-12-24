@@ -28,6 +28,8 @@ cd /d "%SCRIPT_DIR%"
 
 REM === Install log file path ===
 set "LOG_FILE=%SCRIPT_DIR%\firebase_install.log"
+rem a log we cannot write would silently skip every command that appends to it
+(call ) 2>nul >>"%LOG_FILE%" || set "LOG_FILE=%TEMP%\firebase_install.log"
 
 REM === Add npm global folder to PATH for this session ===
 set "NPM_PREFIX="
@@ -38,8 +40,8 @@ if defined NPM_PREFIX set "PATH=%NPM_PREFIX%;%PATH%"
 REM === Start a fresh log file ===
 echo Firebase Tools install log > "%LOG_FILE%" 2>nul
 echo Started at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-echo Folder: %SCRIPT_DIR% >> "%LOG_FILE%" 2>nul
-echo NPM_PREFIX: %NPM_PREFIX% >> "%LOG_FILE%" 2>nul
+echo Folder: !SCRIPT_DIR! >> "%LOG_FILE%" 2>nul
+echo NPM_PREFIX: !NPM_PREFIX! >> "%LOG_FILE%" 2>nul
 
 echo.
 echo ==============================================
@@ -60,8 +62,8 @@ echo    3) Check the internet            (인터넷 확인)
 echo    4) Install Firebase Tools        (Firebase 도구 설치)
 echo    5) Check the install worked      (설치 확인)
 echo.
-echo  Folder / 폴더: %SCRIPT_DIR%
-echo  Log file / 기록 파일: firebase_install.log
+echo  Folder / 폴더: !SCRIPT_DIR!
+echo  Log file / 기록 파일: !LOG_FILE!
 echo ==============================================
 echo.
 
