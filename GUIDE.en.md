@@ -78,9 +78,10 @@ Order matters: **Login → Create project → Deploy**
 
 > Deploy = making your app **public on the internet for everyone to see**.
 
-1. Press the **전부 배포** (deploy everything) card
-2. Check the **target project** on the confirm screen and **press one button**
-3. If there's no project config (`firebase.json`), the kit **blocks it** and tells you to create a project first.
+1. **Check on your own PC first:** the **내 PC에서 실행** card → open the address shown in the black window in your browser → press **Ctrl + C** in the black window to stop
+2. Press the **전부 배포** (deploy everything) card
+3. Check the **target project** on the confirm screen and **press one button** (it uploads only to the project shown there)
+> If there's no project config (`firebase.json`), the kit **blocks it** and tells you to create a project first.
 
 ---
 
@@ -90,7 +91,7 @@ Order matters: **Login → Create project → Deploy**
 2. **Press one button** on the confirm screen
 3. It is cleanly removed.
 
-A settings copy is kept **only if you ask** (checkbox on the confirm screen / `B` in the black window). It **contains login data — do not share it.**
+A settings copy is kept **only if you ask** (checkbox on the confirm screen / `B` in the black window). It is saved in the kit folder as `firebase-tools.json.backup`, and earlier copies get a number such as `.backup2`. It **contains login data — do not share it.**
 
 **Rest assured:** even after removal,
 - your **code files** stay,
@@ -109,6 +110,9 @@ A settings copy is kept **only if you ask** (checkbox on the confirm screen / `B
 | `Install did not work` | Open **`firebase_install.log`** in the folder and read the last line (antivirus / corporate network blocking is common) |
 | A black window appears instead of the dashboard | Use the numbered menu; it does the same things |
 | Typed a wrong menu number | It just returns to the menu. No worries |
+| **"대시보드와 연결이 끊겼어요"** (dashboard disconnected) | Close the window and run the bat file again |
+| Deploy fails | Check **login** in the status chips → **pick project** → try again |
+| Fails at once and the folder name has `!` or `%` | Remove that character from the folder name and try again |
 
 ---
 

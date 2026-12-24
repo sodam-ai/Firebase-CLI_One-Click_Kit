@@ -55,6 +55,7 @@
 |---|---|---|
 | **Windows 10 / 11** | ✅ Required | This kit is for Windows only. |
 | **Internet connection** | ✅ Required | Needed for install, login, and deploy. |
+| **Edge or Chrome** | For the dashboard | Windows ships with Edge. If neither can be opened, the black-window mode opens instead. |
 | **Node.js** (includes npm) | ✅ Required | The **engine** firebase-tools runs on. **You don't need it beforehand** — the installer **offers to install it automatically.** |
 | **Google account** | Required to use | Needed for login / projects / deploy. (Not needed just to install.) |
 
@@ -64,7 +65,7 @@
 
 ## 4. How to Download
 
-1. On the GitHub kit page, click the green **`< > Code`** button → **`Download ZIP`** (or a zip from Releases).
+1. On the kit's GitHub page, click the green **`< > Code`** button → **`Download ZIP`**.
 2. **Right-click the zip → Extract All**.
 3. When you see `시작하기.bat` inside the extracted folder, you're ready.
 
@@ -95,13 +96,14 @@ Double-click **`시작하기.bat`** (or `RUN.bat`) and click the card you need.
 ### First-time order (workflow)
 
 ```
-Login  ->  Create project  ->  Pick project  ->  Deploy (publish online)
+Login  ->  Create project  ->  Pick project  ->  Run on my PC (check)  ->  Deploy (publish online)
 ```
 
 1. **Login:** a black window opens → answer two English questions with **Y or N** → **sign in with your Google account** in the browser. The black window closes itself on success.
 2. **Create project:** in the black window use **arrow keys (↑↓) + spacebar**, then **Enter**.
 3. **Pick project:** just click it in the list.
-4. **Deploy:** check the target project on the confirm screen and **press one button.** Your app goes **public**.
+4. **Run on my PC (check before publishing):** the **내 PC에서 실행** card → open the address shown in the black window in your browser → press **Ctrl + C** in the black window to stop.
+5. **Deploy:** check the target project on the confirm screen and **press one button.** Your app goes **public**. The dashboard uploads **only to the project shown on that screen.**
 
 ---
 
@@ -145,8 +147,9 @@ If the dashboard cannot open -> the previous black window opens instead.
 |---|---|
 | firebase-tools install folder | `C:\Users\<you>\AppData\Roaming\npm` (your folder; no admin) |
 | Login data | `C:\Users\<you>\.config\configstore\firebase-tools.json` |
-| Install log | `firebase_install.log` in the kit folder |
-| Uninstall log | `firebase_uninstall.log` in the kit folder |
+| Install log | `firebase_install.log` inside the kit folder (`%TEMP%` if the folder is not writable) |
+| Uninstall log | `firebase_uninstall.log` inside the kit folder (`%TEMP%` if the folder is not writable) |
+| Settings copy (only if you ask) | `firebase-tools.json.backup` in the kit folder; earlier copies as `.backup2`, `.backup3` … |
 
 ---
 
@@ -194,6 +197,9 @@ You **don't need to memorize commands.** Just click and the kit runs it for you.
 | Scary English black window | **It's normal.** Don't close it; answer its questions |
 | A black window appears instead of the dashboard | Edge/Chrome could not be opened. Use the numbered menu; it does the same things |
 | Typed a wrong menu number | It just returns to the menu. No worries |
+| **"대시보드와 연결이 끊겼어요"** (dashboard disconnected) | Close the window and run the kit's bat file again |
+| Deploy or project list fails | Check **login** in the status chips → **pick project** → try again |
+| Install/uninstall fails at once and the folder name has `!` or `%` | Remove that character from the folder name and run again |
 
 ---
 
@@ -202,7 +208,7 @@ You **don't need to memorize commands.** Just click and the kit runs it for you.
 - **No administrator rights are needed for install or uninstall.** firebase-tools is installed/removed only in **your user folder** (`AppData\Roaming\npm`), so no Yes/No admin popup appears.
   - Exception: only when **Node.js is missing and auto-installed** may a Windows permission window appear once (to install the engine) → **[Yes]**, it's safe.
 - **Deploy** and **uninstall** ask for **one confirmation** (dashboard: one button / black window: `Y` + Enter; Enter alone cancels).
-- **Uninstall** keeps **no settings copy** unless you ask (dashboard: checkbox / black window: `B` + Enter). The copy (`firebase-tools.json.backup`) **contains login data — do not share it.**
+- **Uninstall** keeps **no settings copy** unless you ask (dashboard: checkbox / black window: `B` + Enter). The copy (`firebase-tools.json.backup`, earlier ones `.backup2` …) **contains login data — do not share it.**
 - **Uninstall** keeps **your code files, Node.js, and your data on Google's servers** intact. It removes firebase-tools and its settings/cache, and also empties the npm temporary cache.
 
 ---
@@ -251,9 +257,10 @@ A. For install, login, and deploy, yes. Some things (like checking an installed 
 
 - **Environment variables:** **None** to set. The kit only uses Windows defaults (`%APPDATA%`, `%USERPROFILE%`). (No API key needed up front — login is done via the browser.)
 - **Build:** **No build step.** Everything runs directly as `.bat` / `.ps1` scripts.
-- **Test / verify:** developers run `powershell -NoProfile -ExecutionPolicy Bypass -File tests\dashboard.tests.ps1`. Users run `시작하기.bat`; if the status chips correctly show Node/Firebase/login state, it works. After install, verify with `firebase --version`.
+- **Test / verify:** developers run `powershell -NoProfile -ExecutionPolicy Bypass -File tests\dashboard.tests.ps1` (it uses fake tools, so nothing is really installed or deployed). Users run `시작하기.bat`; if the status chips correctly show Node/Firebase/login state, it works. After install, verify with `firebase --version`.
+- **Deployment:** the kit itself has nothing to deploy (it is a program you download as a ZIP). To publish your own app, follow steps 4–5 in [6. How to Run & Use](#6-how-to-run--use).
 - **Security:** No admin rights required, no external server, no secrets/keys included (local only). The install log (`firebase_install.log`) is not committed (handled by .gitignore).
-- **Operations:** Update the tool with the dashboard update card (black-window menu **5**). On problems, check the last line of `firebase_install.log`.
+- **Operations:** Update the tool with the dashboard update card (black-window menu **5**). On problems, check the last line of `firebase_install.log`. A deploy longer than 30 minutes is stopped (use black-window menu **15** then).
 
 ---
 
