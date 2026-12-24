@@ -78,7 +78,7 @@ function New-Psi($sb, [hashtable]$extra, [string]$file, [string]$arguments) {
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardInput = $true
-    foreach ($k in @('KIT_GUI', 'KIT_ANS_NODE', 'KIT_ANS_CONFIRM', 'KIT_ANS_BACKUP', 'FAKE_FAIL', 'FAKE_SLEEP', 'KIT_NO_BROWSER', 'KIT_NO_WINDOW', 'KIT_HIDE_WINDOW', 'KIT_READY_SECONDS', 'KIT_LIMIT_SECONDS', 'FAKE_PROJECT')) {
+    foreach ($k in @('KIT_GUI', 'KIT_ANS_NODE', 'KIT_ANS_CONFIRM', 'KIT_ANS_BACKUP', 'FAKE_FAIL', 'FAKE_SLEEP', 'KIT_NO_BROWSER', 'KIT_NO_WINDOW', 'KIT_HIDE_WINDOW', 'KIT_READY_SECONDS', 'KIT_LIMIT_SECONDS', 'FAKE_PROJECT', 'NoDefaultCurrentDirectoryInExePath')) {
         $psi.EnvironmentVariables.Remove($k)
     }
     foreach ($k in $sb.Env.Keys) { $psi.EnvironmentVariables[$k] = [string]$sb.Env[$k] }
@@ -188,12 +188,13 @@ Test 'uninstall: success returns 0, backup kept, login file removed' {
     $r = Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES'; KIT_ANS_BACKUP = 'Y' }
     AssertEq $r.rc 0 "exit code`n$($r.out)"
     Assert (-not (Test-Path -LiteralPath $sb.Login)) 'login file must be gone'
-    Assert (Test-Path -LiteralPath (Join-Path $sb.Root 'firebase-tools.json.backup')) 'backup missing'
+    Assert (Test-Path -LiteralPath (Join-Path $sb.User 'firebase-kit-backup\firebase-tools.json.backup')) 'backup missing'
 }
 
 Test 'uninstall: failed backup returns 8 before anything is removed' {
     $sb = New-Sandbox
-    $dst = Join-Path $sb.Root 'firebase-tools.json.backup'
+    $dst = Join-Path $sb.User 'firebase-kit-backup\firebase-tools.json.backup'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
     Set-Content -LiteralPath $dst -Value 'old'
     (Get-Item -LiteralPath $dst).IsReadOnly = $true
     try {
@@ -403,7 +404,7 @@ Test 'jobs: uninstall needs exact YES and runs the kit batch file' {
     $r = Run-Job $s @{ act = 'uninstall'; confirm = 'YES'; backup = $true }
     AssertEq $r.rc 0 "uninstall`n$($r.text)"
     Assert (-not (Test-Path -LiteralPath $sb.Login)) 'login file still there'
-    Assert (Test-Path -LiteralPath (Join-Path $sb.Root 'firebase-tools.json.backup')) 'backup missing'
+    Assert (Test-Path -LiteralPath (Join-Path $sb.User 'firebase-kit-backup\firebase-tools.json.backup')) 'backup missing'
 }
 
 Test 'jobs: install runs the kit batch file' {
@@ -632,7 +633,7 @@ Test 'fewer steps: uninstall needs only Y and leaves no login copy behind' {
     $r = Invoke-Typed $sb 'UNINSTALL.bat' 'Y'
     AssertEq $r.rc 0 "exit code`n$($r.out)"
     Assert (-not (Test-Path -LiteralPath $sb.Login)) 'not removed'
-    Assert (-not (Test-Path -LiteralPath (Join-Path $sb.Root 'firebase-tools.json.backup'))) 'copy made without asking'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $sb.User 'firebase-kit-backup\firebase-tools.json.backup'))) 'copy made without asking'
 }
 
 Test 'fewer steps: uninstall B keeps a settings copy, still one answer' {
@@ -640,7 +641,7 @@ Test 'fewer steps: uninstall B keeps a settings copy, still one answer' {
     $r = Invoke-Typed $sb 'UNINSTALL.bat' 'B'
     AssertEq $r.rc 0 "exit code`n$($r.out)"
     Assert (-not (Test-Path -LiteralPath $sb.Login)) 'not removed'
-    Assert (Test-Path -LiteralPath (Join-Path $sb.Root 'firebase-tools.json.backup')) 'backup missing'
+    Assert (Test-Path -LiteralPath (Join-Path $sb.User 'firebase-kit-backup\firebase-tools.json.backup')) 'backup missing'
 }
 
 Test 'fewer steps: uninstall with just Enter removes nothing' {
@@ -884,16 +885,56 @@ Test 'uninstall still removes the program when the log file cannot be written' {
 
 Test 'a second settings copy keeps the first one' {
     $sb = New-Sandbox
-    $copy = Join-Path $sb.Root 'firebase-tools.json.backup'
+    $copy = Join-Path $sb.User 'firebase-kit-backup\firebase-tools.json.backup'
     Set-Content -LiteralPath $sb.Login -Value '{"user":{"email":"first@example.com"}}'
     Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES'; KIT_ANS_BACKUP = 'Y' } | Out-Null
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $sb.Login) | Out-Null
     Set-Content -LiteralPath $sb.Login -Value '{}'
     Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES'; KIT_ANS_BACKUP = 'Y' } | Out-Null
-    $all = @(Get-ChildItem -LiteralPath $sb.Root -Filter 'firebase-tools.json.backup*' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw })
+    $all = @(Get-ChildItem -LiteralPath (Split-Path -Parent $copy) -Filter 'firebase-tools.json.backup*' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw })
     Assert (($all -join ' ') -match 'first@example.com') 'the first copy was overwritten'
     AssertEq (Get-Content -LiteralPath $copy -Raw).Trim() '{}' 'the usual name holds the newest copy'
     Assert ((Get-Content -LiteralPath (Join-Path $Repo '.gitignore') -Raw) -match 'firebase-tools\.json\.backup\*') 'older copies must be ignored by git too'
+}
+
+Test 'the settings copy is never inside the folder that gets deployed' {
+    $sb = New-Sandbox
+    Invoke-Bat $sb 'UNINSTALL.bat' @{ KIT_ANS_CONFIRM = 'YES'; KIT_ANS_BACKUP = 'Y' } | Out-Null
+    AssertEq @(Get-ChildItem -LiteralPath $sb.Root -Recurse -Force -Filter 'firebase-tools.json*').Count 0 'login data inside the kit folder'
+}
+
+# harmless stand-ins: each one only notes that it was run
+function Add-Planted($sb) {
+    foreach ($n in 'firebase', 'npm', 'node') {
+        Set-Content -LiteralPath (Join-Path $sb.Root "$n.cmd") -Encoding ASCII -Value "@echo off`r`necho $n>>`"%~dp0planted.txt`""
+    }
+}
+
+Test 'the batch files do not run a tool file planted in the kit folder' {
+    foreach ($bat in 'INSTALL.bat', 'UNINSTALL.bat') {
+        $sb = New-Sandbox
+        Add-Planted $sb
+        Invoke-Bat $sb $bat @{ KIT_ANS_CONFIRM = 'YES' } | Out-Null
+        Assert (-not (Test-Path -LiteralPath (Join-Path $sb.Root 'planted.txt'))) "$bat ran a planted file"
+        Assert ((Get-Calls $sb) -match 'npm') "$bat did not reach the real npm"
+    }
+}
+
+Test 'the window does not run a tool file planted in the kit folder' {
+    $sb = New-Sandbox
+    Add-Planted $sb
+    $s = Start-Server $sb
+    Api $s '/api/status' | Out-Null
+    AssertEq (Run-Job $s @{ act = 'checknew' }).code 200 'checknew'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $sb.Root 'planted.txt'))) 'a planted file was run'
+}
+
+Test 'every batch file turns off current-folder program lookup first' {
+    foreach ($f in Get-ChildItem -LiteralPath $Repo -Filter '*.bat') {
+        $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::GetEncoding(949))
+        $at = $t.IndexOf('set "NoDefaultCurrentDirectoryInExePath=1"')
+        Assert ($at -ge 0 -and $at -lt 400) "$($f.Name) does not set it at the top"
+    }
 }
 
 Test 'a folder name with & is not run as a command' {

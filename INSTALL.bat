@@ -1,4 +1,6 @@
 @echo off
+rem do not run programs that merely sit in this folder
+set "NoDefaultCurrentDirectoryInExePath=1"
 chcp 949 >nul
 
 REM === Double click opens the dashboard window. "--classic" keeps this black window ===
