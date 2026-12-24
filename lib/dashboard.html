@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firebase 원클릭 키트</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2310204A%22%2F%3E%3Cpath%20d%3D%22M16%2033l11%2011%2021-24%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{--bg:#F2F4FA;--surf:#fff;--ink:#0E1A38;--ink2:#46527A;--ink3:#5F6A8C;--pri:#2B59FF;--pri-d:#1E45D6;--pri-t:#EAF0FF;--line:#E3E7F1;--line2:#D2D8E8;--ok:#0F7A55;--okbg:#E2F5EC;--warn:#8A5200;--warnbg:#FFF3D3;--warnln:#F0D9A0;--bad:#B42318;--badbg:#FEECEA;--badln:#F5C2BD;--r1:12px;--r2:18px;--r3:26px;--sh1:0 1px 2px rgba(14,26,56,.05),0 0 0 1px rgba(14,26,56,.05);--sh2:0 16px 32px -16px rgba(14,26,56,.26),0 2px 6px rgba(14,26,56,.06),0 0 0 1px rgba(14,26,56,.05);--font:'Segoe UI Variable Text','Segoe UI','Malgun Gothic',system-ui,sans-serif;--disp:'Segoe UI Variable Display','Segoe UI','Malgun Gothic',system-ui,sans-serif}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#C3CBE0 transparent}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);background:linear-gradient(#FBFCFF,var(--bg) 440px) no-repeat,var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh;word-break:keep-all;overflow-wrap:break-word}
+[hidden]{display:none!important}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid rgba(43,89,255,.4);outline-offset:2px}
+.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top{position:sticky;top:0;z-index:8;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid rgba(14,26,56,.07)}
+.brand{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:700}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(180deg,#1B2D66,#0A1330);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px}
+.logo .ic{stroke-width:3}
+.tools{display:flex;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px 0 12px;border-radius:999px;background:#fff;border:1px solid var(--line2);font-size:14px;font-weight:600}
+.pill .ic{width:17px;height:17px;color:var(--ink3)}
+.pill:hover{background:#F5F7FC;border-color:#B8C1DA}
+main{max-width:1080px;margin:0 auto;padding:32px 32px 80px}
+body.big main{zoom:1.18}
+h1{margin:0;font-family:var(--disp);font-size:32px;line-height:1.25;font-weight:700;letter-spacing:-.03em}
+h2{margin:26px 0 12px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:8px 0 0;color:var(--ink2)}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:2px 13px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--ink2)}
+.chip.ok{background:var(--okbg);border-color:#BDE5D3;color:var(--ok)}
+.chip.warn{background:var(--warnbg);border-color:var(--warnln);color:var(--warn)}
+.chip.bad{background:var(--badbg);border-color:var(--badln);color:var(--bad)}
+.band{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;border-radius:var(--r3);padding:28px 32px;color:#fff;background:radial-gradient(880px 340px at 94% -12%,rgba(86,132,255,.55),transparent 62%),linear-gradient(160deg,#10204A,#0A1330);box-shadow:0 34px 56px -30px rgba(11,21,48,.75)}
+.band .k{font-size:13.5px;font-weight:700;color:#C9D7FF}
+.band .t{margin-top:4px;font-family:var(--disp);font-size:27px;line-height:1.3;font-weight:700}
+.band .d{margin-top:4px;color:#C5D0F0;font-size:15.5px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:var(--r1);padding:14px 16px;box-shadow:var(--sh1)}
+.tile:hover{border-color:#B8C1DA;box-shadow:var(--sh2)}
+.tile b{font-size:15.5px}
+.tile small{font-size:13px;line-height:1.45;color:var(--ink3)}
+.tile .tag{font-size:12px;font-weight:700;color:var(--pri-d);background:var(--pri-t);border-radius:999px;padding:0 8px}
+.tile.risk b{color:var(--bad)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:30px;color:var(--ink3);font-size:13.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 22px;border-radius:14px;font-size:16px;font-weight:700;border:1px solid var(--line2);background:#fff}
+.btn:hover:enabled{border-color:#B8C1DA;background:#F5F7FC}
+.btn.pri{color:#fff;border-color:transparent;background:linear-gradient(180deg,#4B7AFF,#2B59FF)}
+.btn.pri:hover:enabled{background:linear-gradient(180deg,#3F6FFA,#224FF0)}
+.btn.danger{color:#fff;border-color:transparent;background:#C4291C}
+.btn.danger:hover:enabled{background:#A62116}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.panel{background:var(--surf);border-radius:var(--r2);padding:20px 22px;box-shadow:var(--sh1);margin-top:18px}
+.panel ul{margin:8px 0 0;padding-left:20px}
+.facts{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 14px;margin:0}
+.facts dt{color:var(--ink3)}
+.facts dd{margin:0;font-weight:700;word-break:break-all}
+.opt{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer}
+.opt input{width:19px;height:19px;margin-top:3px}
+.banner{border-radius:var(--r2);padding:22px 24px;margin-top:14px;border:1px solid}
+.banner.ok{background:var(--okbg);border-color:#BDE5D3;color:#0B5A3F}
+.banner.warn{background:var(--warnbg);border-color:var(--warnln);color:#4B2F00}
+.banner.bad{background:var(--badbg);border-color:var(--badln);color:#6B1410}
+.banner h1{font-size:25px}
+.banner p{margin:6px 0 0}
+.log{background:#0B1226;color:#D6DEF5;border-radius:var(--r1);padding:16px 18px;margin:12px 0 0;font-family:Consolas,'Malgun Gothic',monospace;font-size:13px;line-height:1.6;height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:700;color:var(--ink2)}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r1);padding:12px 16px}
+.item small{display:block;color:var(--ink3)}
+.spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid var(--pri-t);border-top-color:var(--pri);animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:13px 24px;border-radius:14px;font-size:15px;font-weight:600;z-index:9;max-width:90vw}
+@media (max-width:980px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){main{padding:22px 16px 70px}.top{padding:0 16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.band{padding:22px 20px}.pill span{display:none}.pill{padding:0 12px}}
+@media (max-width:460px){.tiles{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-aa" viewBox="0 0 24 24"><path d="M21 14h-5"/><path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16"/><path d="M4.5 13h6"/><path d="M3 16l4.5-9 4.5 9"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.5-2.5 2.5"/><path d="M12 17h.01"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="brand"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>Firebase 원클릭 키트</div>
+  <div class="tools">
+    <button class="pill" type="button" data-ui="big" aria-pressed="false" aria-label="글자 크게"><svg class="ic" aria-hidden="true"><use href="#i-aa"/></svg><span>글자 크게</span></button>
+    <button class="pill" type="button" data-ui="help" aria-label="도움말"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span>도움말</span></button>
+  </div>
+</header>
+
+<main>
+  <section id="s-home" hidden>
+    <h1>무엇을 할까요?</h1>
+    <div class="status" id="chips" aria-live="polite"></div>
+    <div class="band">
+      <div>
+        <div class="k">지금 할 일</div>
+        <div class="t" id="nextTitle">확인하고 있어요…</div>
+        <div class="d" id="nextDesc"></div>
+      </div>
+      <button class="btn pri" type="button" id="nextBtn" hidden></button>
+    </div>
+
+    <h2>계정</h2>
+    <div class="tiles">
+      <button class="tile" type="button" data-run="1" data-kind="term" data-act="login"><b>로그인</b><small>구글 계정으로 Firebase에 로그인</small><span class="tag">검은 창</span></button>
+      <button class="tile" type="button" data-run="3" data-kind="run" data-act="whoami"><b>로그인 확인</b><small>지금 로그인한 계정 보기</small></button>
+      <button class="tile" type="button" data-run="4" data-kind="term" data-act="reauth"><b>다시 로그인</b><small>로그인이 꼬였을 때</small><span class="tag">검은 창</span></button>
+      <button class="tile" type="button" data-run="2" data-kind="run" data-act="logout"><b>로그아웃</b><small>이 PC에서 계정 연결 끊기</small></button>
+    </div>
+
+    <h2>프로젝트</h2>
+    <div class="tiles">
+      <button class="tile" type="button" data-run="9" data-kind="term" data-act="init"><b>새 프로젝트 만들기</b><small>키트 폴더에 처음 설정하기</small><span class="tag">검은 창</span></button>
+      <button class="tile" type="button" data-run="10" data-kind="run" data-act="projects"><b>내 프로젝트 목록</b><small>내 계정의 Firebase 프로젝트</small></button>
+      <button class="tile" type="button" data-run="11" data-kind="pick" data-act="use"><b>프로젝트 고르기</b><small>이 폴더에서 쓸 프로젝트 정하기</small></button>
+      <button class="tile" type="button" data-run="12" data-kind="run" data-act="current"><b>지금 프로젝트</b><small>어떤 프로젝트를 쓰는 중인지</small></button>
+    </div>
+
+    <h2>실행 · 배포</h2>
+    <div class="tiles">
+      <button class="tile" type="button" data-run="13" data-kind="term" data-act="serve"><b>내 PC에서 실행</b><small>인터넷에 올리기 전에 미리 보기</small><span class="tag">검은 창</span></button>
+      <button class="tile" type="button" data-run="14" data-kind="term" data-act="emulators"><b>테스트 서버 켜기</b><small>가짜 서버로 연습하기</small><span class="tag">검은 창</span></button>
+      <button class="tile risk" type="button" data-run="15" data-kind="deploy" data-act="deploy"><b>전부 배포</b><small>모두 인터넷에 올리기 (확인 필요)</small></button>
+      <button class="tile risk" type="button" data-run="16" data-kind="deploy" data-act="deploy-hosting"><b>웹페이지만 배포</b><small>Hosting만 올리기 (확인 필요)</small></button>
+      <button class="tile risk" type="button" data-run="17" data-kind="deploy" data-act="deploy-functions"><b>기능 코드만 배포</b><small>Functions만 올리기 (확인 필요)</small></button>
+      <button class="tile" type="button" data-run="18" data-kind="run" data-act="sites"><b>내 웹사이트 목록</b><small>Hosting 사이트 보기</small></button>
+      <button class="tile" type="button" data-run="19" data-kind="run" data-act="logs"><b>최근 기능 기록</b><small>Functions 로그 보기</small></button>
+    </div>
+
+    <h2>관리</h2>
+    <div class="tiles">
+      <button class="tile" type="button" data-kind="kit" data-act="install"><b>설치하기</b><small>Firebase 도구 설치</small></button>
+      <button class="tile" type="button" data-run="5" data-kind="run" data-act="update"><b>업데이트</b><small>최신 버전으로 올리기</small></button>
+      <button class="tile" type="button" data-run="6" data-kind="run" data-act="version"><b>Firebase 버전</b><small>내가 가진 버전 보기</small></button>
+      <button class="tile" type="button" data-run="7" data-kind="run" data-act="node"><b>Node.js 버전</b><small>Node.js와 npm 버전 보기</small></button>
+      <button class="tile" type="button" data-run="8" data-kind="run" data-act="checknew"><b>새 버전 확인</b><small>더 새로운 버전이 나왔는지</small></button>
+      <button class="tile" type="button" data-run="24" data-kind="run" data-act="where"><b>설치 위치</b><small>firebase가 어디에 있는지</small></button>
+      <button class="tile risk" type="button" data-kind="kit" data-act="uninstall"><b>제거하기</b><small>Firebase 도구 지우기 (확인 필요)</small></button>
+    </div>
+
+    <h2>더보기</h2>
+    <div class="tiles">
+      <button class="tile" type="button" data-run="21" data-kind="open" data-act="web"><b>Firebase 홈페이지</b><small>브라우저로 콘솔 열기</small></button>
+      <button class="tile" type="button" data-run="22" data-kind="open" data-act="docs"><b>사용법 문서</b><small>공식 설명서 열기</small></button>
+      <button class="tile" type="button" data-run="23" data-kind="open" data-act="folder"><b>키트 폴더 열기</b><small>지금 쓰는 폴더</small></button>
+      <button class="tile" type="button" data-run="20" data-kind="term" data-act="help"><b>모든 명령 도움말</b><small>firebase 명령 전체 보기</small><span class="tag">검은 창</span></button>
+      <button class="tile" type="button" data-run="25" data-kind="term" data-act="custom"><b>직접 명령 입력</b><small>익숙한 분을 위한 기능</small><span class="tag">검은 창</span></button>
+    </div>
+
+    <div class="foot">
+      <span>작업 폴더: <span id="kitdir"></span></span>
+      <button class="btn" type="button" data-ui="quit">닫기</button>
+    </div>
+  </section>
+
+  <section id="s-confirm" hidden>
+    <h1 id="cfTitle"></h1>
+    <p class="sub" id="cfSub"></p>
+    <div class="panel"><dl class="facts">
+      <dt>작업 폴더</dt><dd id="cfDir"></dd>
+      <dt id="cfProjT">대상 프로젝트</dt><dd id="cfProj"></dd>
+    </dl></div>
+    <div class="panel" id="cfWhatBox"><b id="cfWhatT"></b><ul id="cfWhat"></ul>
+      <label class="opt" id="cfBackupL"><input type="checkbox" id="cfBackup" checked><span>지우기 전에 Firebase 설정을 키트 폴더에 백업하기 (백업 파일에는 로그인 정보가 들어 있으니 남에게 주지 마세요)</span></label>
+    </div>
+    <div class="row">
+      <button class="btn pri" type="button" id="cfGo">시작</button>
+      <button class="btn" type="button" id="cfInit" hidden>새 프로젝트 만들기 (검은 창)</button>
+      <button class="btn" type="button" id="cfPick" hidden>프로젝트 고르기</button>
+      <button class="btn" type="button" data-ui="home">돌아가기</button>
+    </div>
+  </section>
+
+  <section id="s-run" hidden>
+    <h1><span class="spin" aria-hidden="true"></span><span id="runTitle"></span></h1>
+    <p class="sub" id="runSub"></p>
+    <pre class="log" id="runLog" aria-live="off"></pre>
+    <div class="row"><button class="btn" type="button" id="stopBtn">그만하기</button></div>
+  </section>
+
+  <section id="s-done" hidden>
+    <div class="banner" id="doneBox" role="status"><h1 id="doneTitle"></h1><p id="doneMsg"></p></div>
+    <div class="list" id="doneList"></div>
+    <div class="row">
+      <button class="btn pri" type="button" data-ui="home">처음으로</button>
+      <button class="btn" type="button" id="doneMain" hidden></button>
+      <button class="btn" type="button" id="doneTerm" hidden>검은 창에서 다시 하기</button>
+    </div>
+    <details id="doneDetails"><summary>자세한 기록 보기</summary><pre class="log" id="doneLog"></pre></details>
+  </section>
+
+  <section id="s-help" hidden>
+    <h1>도움말</h1>
+    <div class="panel"><b>처음이라면 이 순서로</b><ul><li>설치하기 → 로그인 → 새 프로젝트 만들기 → 배포</li></ul></div>
+    <div class="panel"><b>“검은 창” 표시가 있는 버튼</b><ul><li>질문에 답하거나 직접 꺼야 하는 작업이라 검은 창이 따로 열립니다.</li><li>검은 창의 안내는 영어와 한국어가 함께 나옵니다. 끝내려면 창을 닫으면 됩니다.</li></ul></div>
+    <div class="panel"><b>배포와 제거</b><ul><li>확인 버튼을 한 번 누르면 시작합니다. 설치·업데이트·제거는 중간에 멈출 수 없습니다.</li></ul></div>
+    <div class="panel"><b>예전 검은 창 방식으로 쓰고 싶다면</b><ul><li>명령 창에서 <code>RUN.bat --classic</code> 처럼 뒤에 <code>--classic</code> 을 붙여 실행하세요. (영어 사용자는 이 방식을 쓰세요.)</li></ul></div>
+    <div class="row"><button class="btn pri" type="button" data-ui="home">처음으로</button></div>
+  </section>
+
+  <section id="s-fatal" hidden>
+    <h1>대시보드와 연결이 끊겼어요</h1>
+    <p class="sub">이 창을 닫고, 키트의 bat 파일을 다시 실행해 주세요.</p>
+  </section>
+
+  <section id="s-bye" hidden>
+    <h1>끝났어요</h1>
+    <p class="sub">이 창을 닫아 주세요.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script nonce="__KIT_NONCE__">
+(function(){
+'use strict';
+var K='__KIT_TOKEN__';
+var $=function(s){return document.querySelector(s);};
+var S={info:null,screen:'home',run:null,confirm:null,fails:0,toastTimer:0,stopArmed:false};
+
+function api(path,body){
+  var o={headers:{'X-Kit-Token':K},cache:'no-store'};
+  if(body!==undefined){o.method='POST';o.headers['Content-Type']='application/json';o.body=JSON.stringify(body);}
+  return fetch('/api/'+path,o).then(function(r){
+    return r.json().then(function(j){return {code:r.status,json:j};});
+  });
+}
+function show(name){
+  ['home','confirm','run','done','help','fatal','bye'].forEach(function(n){$('#s-'+n).hidden=(n!==name);});
+  S.screen=name;window.scrollTo(0,0);
+}
+function toast(msg){
+  var t=$('#toast');t.textContent=msg;t.hidden=false;
+  clearTimeout(S.toastTimer);S.toastTimer=setTimeout(function(){t.hidden=true;},4000);
+}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function cleanLog(s){return s.replace(/\x1b\[[0-9;]*m/g,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');}
+
+var TITLES={install:'Firebase 도구 설치',uninstall:'Firebase 도구 제거',update:'업데이트',logout:'로그아웃',whoami:'로그인 확인',version:'Firebase 버전',node:'Node.js 버전',checknew:'새 버전 확인',projects:'내 프로젝트 목록',use:'프로젝트 고르기',current:'지금 프로젝트',deploy:'전부 배포','deploy-hosting':'웹페이지만 배포','deploy-functions':'기능 코드만 배포',sites:'내 웹사이트 목록',logs:'최근 기능 기록',where:'설치 위치'};
+var NOSTOP={install:1,uninstall:1,update:1};
+function isDeploy(a){return a.indexOf('deploy')===0;}
+
+/* ---------- status ---------- */
+function chip(text,cls){$('#chips').appendChild(el('span','chip '+cls,text));}
+function renderStatus(){
+  var i=S.info;if(!i)return;
+  clear($('#chips'));
+  if(i.node)chip('Node.js '+i.node,'ok');else chip('Node.js 없음','bad');
+  if(i.firebase)chip('Firebase 도구 '+i.firebase,'ok');else chip('Firebase 도구 없음','bad');
+  if(i.loggedIn)chip('구글 로그인됨','ok');else chip('구글 로그인 안 됨','warn');
+  chip(i.hasProject?'프로젝트 있음':'프로젝트 아직 없음',i.hasProject?'ok':'');
+  $('#kitdir').textContent=i.kitDir;
+  var t,d,label,act;
+  if(!i.firebase){t='Firebase 도구를 설치하세요';d=i.node?'버튼 한 번이면 됩니다.':'Node.js가 없어도 함께 설치할 수 있어요.';label='설치하기';act='install';}
+  else if(!i.loggedIn){t='구글 계정으로 로그인하세요';d='검은 창과 브라우저가 열립니다.';label='로그인';act='login';}
+  else if(!i.hasProject){t='준비 끝! 첫 프로젝트를 만들어 보세요';d='키트 폴더에 Firebase 설정을 만듭니다.';label='새 프로젝트 만들기';act='init';}
+  else{t='준비 끝! 내 PC에서 실행해 보세요';d='인터넷에 올리기 전에 먼저 확인합니다.';label='내 PC에서 실행';act='serve';}
+  $('#nextTitle').textContent=t;$('#nextDesc').textContent=d;
+  var b=$('#nextBtn');b.textContent=label;b.hidden=false;
+  b.setAttribute('data-kind',act==='install'?'kit':'term');b.setAttribute('data-act',act);
+}
+function refresh(){return api('status').then(function(r){if(r.code===200){S.info=r.json;renderStatus();}return S.info;});}
+
+/* ---------- black window / open ---------- */
+function terminal(act){
+  api('terminal',{act:act}).then(function(r){
+    var login=(act==='login'||act==='reauth');
+    toast(r.code!==200?'창을 열지 못했어요.':login?'로그인 창을 열었어요. 질문에 Y 또는 N 으로 답하면 브라우저가 열립니다.':'검은 창을 열었어요. 거기서 이어서 하세요.');
+  }).catch(lost);
+}
+function openTarget(kind){
+  api('open',{kind:kind}).then(function(r){toast(r.code===200?'열었어요.':'열지 못했어요.');}).catch(lost);
+}
+function lost(){show('fatal');}
+
+/* ---------- jobs ---------- */
+/* runs a job and reports when it ends; onText gets new log text */
+function job(body,onText,onEnd){
+  return api('run',body).then(function(r){
+    if(r.code!==200){onEnd(null,r.json.err);return;}
+    follow(onText,onEnd);
+  }).catch(lost);
+}
+function follow(onText,onEnd){
+  var off=0,all='';
+  function step(last){
+    api('log?from='+off).then(function(r){
+      var j=r.json;off=j.off;
+      if(j.text){all+=j.text;if(all.length>200000)all=all.slice(-200000);onText(all);}
+      if(j.running){setTimeout(function(){step(false);},600);}
+      else if(!last){step(true);}
+      else{onEnd({rc:j.rc,text:all,project:j.project});}
+    }).catch(lost);
+  }
+  step(false);
+}
+
+function runView(act){
+  S.run={act:act,stopped:false};S.stopArmed=false;
+  $('#runTitle').textContent=TITLES[act]+' 중…';
+  $('#runSub').textContent=NOSTOP[act]?'끝날 때까지 기다려 주세요. 중간에 멈출 수 없습니다.':'잠시만 기다려 주세요.';
+  $('#runLog').textContent='';
+  var s=$('#stopBtn');s.hidden=!!NOSTOP[act];s.textContent='그만하기';s.className='btn';s.disabled=false;
+  show('run');
+}
+function install(){S.confirm=null;start('install',{nodeAuto:true});}
+function onRunText(t){var p=$('#runLog');p.textContent=cleanLog(t);p.scrollTop=p.scrollHeight;}
+function start(act,extra){
+  var body={act:act};for(var k in extra)body[k]=extra[k];
+  runView(act);
+  job(body,onRunText,function(res,err){
+    var stopped=S.run&&S.run.stopped;S.run=null;
+    if(!res){
+      if(err==='busy'){show('home');toast('다른 작업이 진행 중이에요. 잠시 뒤 다시 눌러 주세요.');return;}
+      done(act,{rc:-1,text:''},false,err);return;
+    }
+    done(act,res,stopped);
+    /* fewer steps: after Node.js was added, carry on; after install, open login */
+    if(act==='install'&&res.rc===7&&!stopped&&!S.retried){S.retried=true;install();return;}
+    refresh().then(function(i){if(act==='install'&&res.rc===0&&i&&!i.loggedIn)terminal('login');}).catch(lost);
+  });
+}
+
+var INSTALL_MSG={0:['ok','설치가 끝났어요','로그인이 안 되어 있으면 로그인 창이 이어서 열립니다.'],2:['warn','Node.js를 자동으로 설치하지 못했어요','nodejs.org 에서 직접 설치한 뒤 다시 해 주세요.'],3:['bad','설치에 실패했어요','인터넷을 확인하고 다시 해 주세요. 자세한 기록에 이유가 있습니다.'],4:['bad','설치를 확인하지 못했어요','설치는 끝났지만 firebase 명령이 보이지 않습니다. 창을 모두 닫고 다시 실행해 주세요.'],6:['bad','인터넷에 연결할 수 없어요','연결을 확인하고 다시 해 주세요.'],7:['warn','Node.js를 설치했어요','“설치하기”를 한 번 더 눌러 주세요. 그래도 안 되면 창을 닫고 다시 실행하세요.'],8:['bad','Node.js 자동 설치에 실패했어요','nodejs.org 에서 직접 설치한 뒤 다시 해 주세요.']};
+var UNINSTALL_MSG={0:['ok','제거가 끝났어요','Node.js와 내 코드 파일은 그대로입니다.'],2:['bad','npm을 찾지 못했어요','Node.js가 없어서 프로그램을 지울 수 없습니다.'],5:['bad','아직 firebase가 남아 있어요','창을 모두 닫고 다시 제거해 주세요.'],8:['bad','백업에 실패했어요','아무것도 지우지 않았습니다. 키트 폴더의 firebase-tools.json.backup 파일을 확인해 주세요.'],9:['warn','제거를 취소했어요','아무것도 바뀌지 않았습니다.'],10:['warn','일부를 정리하지 못했어요','프로그램은 지웠지만 남은 것이 있습니다. 다른 창을 닫고 다시 제거해 주세요.']};
+
+function verdict(act,rc){
+  var m=act==='install'?INSTALL_MSG:act==='uninstall'?UNINSTALL_MSG:null;
+  if(m&&m[rc])return m[rc];
+  if(rc===0)return ['ok',TITLES[act]+' 완료',isDeploy(act)?'인터넷에 올렸어요. 주소는 자세한 기록에 있습니다.':'잘 끝났어요.'];
+  return ['bad',TITLES[act]+' 실패','끝까지 하지 못했어요. 자세한 기록을 보거나 검은 창에서 다시 해 보세요.'];
+}
+
+function done(act,res,stopped,err){
+  var v=verdict(act,res.rc);
+  if(stopped)v=['warn','멈췄어요',isDeploy(act)?'일부만 올라갔을 수 있어요. 다시 배포해 확인해 주세요.':'작업을 중간에 멈췄습니다.'];
+  if(err==='no-project')v=['warn','프로젝트가 아직 없어요','“새 프로젝트 만들기”를 먼저 해 주세요.'];
+  else if(err)v=['bad','시작하지 못했어요','처음 화면에서 다시 해 주세요.'];
+  clear($('#doneList'));
+  var main=$('#doneMain');main.hidden=true;
+  if(!err&&!stopped&&res.rc===0){
+    if(act==='projects'){v=projectList(res.text,false);}
+    if(act==='current'){v=res.project?['ok','지금 쓰는 프로젝트',res.project]:['warn','고른 프로젝트가 없어요','“프로젝트 고르기”에서 하나를 골라 주세요.'];}
+  }
+  if(!err&&!stopped&&res.rc!==0&&(act==='current'||act==='use')&&S.info&&!S.info.hasProject){v=['warn','이 폴더에는 프로젝트 설정이 없어요','“새 프로젝트 만들기”를 먼저 해 주세요.'];}
+  else if(!err&&!stopped&&res.rc!==0&&act==='current'){v=['warn','고른 프로젝트가 없어요','“프로젝트 고르기”에서 하나를 골라 주세요.'];}
+  if(act==='install'&&res.rc===0){main.textContent='로그인';main.onclick=function(){terminal('login');};main.hidden=false;}
+  if(act==='install'&&res.rc===7){main.textContent='설치하기';main.onclick=install;main.hidden=false;}
+  $('#doneBox').className='banner '+v[0];
+  $('#doneTitle').textContent=v[1];$('#doneMsg').textContent=v[2];
+  $('#doneLog').textContent=cleanLog(res.text)||'(기록 없음)';
+  $('#doneDetails').open=(v[0]==='bad')||['whoami','version','node','checknew','sites','logs','where'].indexOf(act)>=0;
+  var t=$('#doneTerm');t.hidden=!(v[0]==='bad'&&!err);t.onclick=function(){terminal(act);};
+  show('done');
+}
+
+/* project list from "projects:list --json" */
+function projectList(text,pick){
+  var a=text.indexOf('{'),b=text.lastIndexOf('}'),data=null;
+  try{data=JSON.parse(cleanLog(text.slice(a,b+1)));}catch(e){}
+  if(!data||!data.result)return ['bad','목록을 읽지 못했어요','자세한 기록을 확인해 주세요.'];
+  var box=$('#doneList');clear(box);
+  data.result.forEach(function(p){
+    var row=el('div','item'),name=el('div');
+    name.appendChild(el('b','',p.displayName||p.projectId));
+    name.appendChild(el('small','',p.projectId));
+    row.appendChild(name);
+    if(pick){
+      var btn=el('button','btn','이 프로젝트 쓰기');btn.type='button';
+      btn.onclick=function(){start('use',{project:p.projectId});};
+      row.appendChild(btn);
+    }
+    box.appendChild(row);
+  });
+  if(!data.result.length)return ['warn','프로젝트가 하나도 없어요','“새 프로젝트 만들기”에서 만들 수 있어요.'];
+  return ['ok',pick?'쓸 프로젝트를 고르세요':'내 프로젝트 '+data.result.length+'개',pick?'고르면 이 폴더에 적용됩니다.':'아래 목록을 확인하세요.'];
+}
+function pickProject(){
+  if(S.info&&!S.info.hasProject){done('use',{rc:1,text:''},false);return;}
+  runView('projects');$('#runTitle').textContent='프로젝트 목록을 가져오는 중…';
+  job({act:'projects'},onRunText,function(res,err){
+    S.run=null;
+    if(!res){done('projects',{rc:-1,text:''},false,err);return;}
+    done('projects',res,false);
+    if(res.rc===0){
+      var v=projectList(res.text,true);
+      $('#doneBox').className='banner '+v[0];$('#doneTitle').textContent=v[1];$('#doneMsg').textContent=v[2];
+    }
+  });
+}
+
+/* ---------- confirm screen ---------- */
+function li(t){$('#cfWhat').appendChild(el('li','',t));}
+function goState(){
+  var c=S.confirm;if(!c)return;
+  $('#cfGo').disabled=!c.ready;
+}
+function confirmScreen(act){
+  var i=S.info||{},c={act:act,ready:true};
+  S.confirm=c;
+  clear($('#cfWhat'));
+  $('#cfDir').textContent=i.kitDir||'';
+  $('#cfInit').hidden=true;$('#cfPick').hidden=true;
+  $('#cfBackupL').hidden=act!=='uninstall';
+  $('#cfProjT').hidden=!isDeploy(act);$('#cfProj').hidden=!isDeploy(act);
+  var go=$('#cfGo');go.className='btn danger';
+  if(act==='uninstall'){
+    $('#cfTitle').textContent='Firebase 도구를 제거할까요?';$('#cfSub').textContent='Node.js, 내 코드 파일, 구글 서버의 데이터는 건드리지 않습니다.';
+    $('#cfWhatT').textContent='지워지는 것';li('Firebase 도구 프로그램');li('로그인 정보 (로그아웃됩니다)');li('Firebase 설정과 캐시 파일');li('npm 캐시 전체 (다른 npm 프로그램의 내려받기 캐시도 비워집니다)');
+    go.textContent='제거하기';
+  }else{
+    $('#cfTitle').textContent=TITLES[act]+' 할까요?';$('#cfSub').textContent='인터넷에 올라가 다른 사람도 볼 수 있게 됩니다.';
+    $('#cfWhatT').textContent='올리기 전에 확인하세요';li('대상 프로젝트가 맞는지 확인하세요');li('내 PC에서 먼저 실행해 봤는지 확인하세요');
+    go.textContent='배포 시작';
+    c.ready=false;
+    $('#cfProj').textContent='확인하는 중…';
+    if(!i.hasProject){$('#cfProj').textContent='이 폴더에는 프로젝트 설정이 없어요';$('#cfInit').hidden=false;}
+    else{
+      job({act:'current'},function(){},function(res){
+        if(S.confirm!==c)return;
+        if(res&&res.rc===0&&res.project){c.ready=true;$('#cfProj').textContent=res.project;}
+        else{$('#cfProj').textContent=res?'고른 프로젝트가 없어요':'확인하지 못했어요. 잠시 뒤 다시 해 주세요.';$('#cfPick').hidden=false;}
+        goState();
+      });
+    }
+  }
+  goState();show('confirm');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var ui=b.getAttribute('data-ui'),kind=b.getAttribute('data-kind'),act=b.getAttribute('data-act');
+  if(ui==='big'){var on=document.body.classList.toggle('big');b.setAttribute('aria-pressed',on?'true':'false');}
+  else if(ui==='help'){if(S.screen==='run')toast('작업이 끝난 뒤에 볼 수 있어요.');else show('help');}
+  else if(ui==='home'){S.confirm=null;show('home');refresh().catch(lost);}
+  else if(ui==='quit'){api('quit',{}).then(function(){clearInterval(S.pinger);show('bye');window.close();}).catch(lost);}
+  else if(kind==='term')terminal(act);
+  else if(kind==='open')openTarget(act);
+  else if(act==='install')install();
+  else if(kind==='deploy'||kind==='kit')confirmScreen(act);
+  else if(kind==='pick')pickProject();
+  else if(kind==='run')start(act,{});
+});
+$('#cfGo').addEventListener('click',function(){
+  var c=S.confirm;if(!c)return;S.confirm=null;
+  var x={confirm:'YES'};
+  if(c.act==='uninstall')x.backup=$('#cfBackup').checked;
+  start(c.act,x);
+});
+$('#cfInit').addEventListener('click',function(){terminal('init');});
+$('#cfPick').addEventListener('click',pickProject);
+$('#stopBtn').addEventListener('click',function(){
+  if(!S.run)return;
+  if(isDeploy(S.run.act)&&!S.stopArmed){
+    S.stopArmed=true;this.className='btn danger';this.textContent='정말 멈출까요? 일부만 올라갈 수 있어요';return;
+  }
+  S.run.stopped=true;this.disabled=true;
+  api('stop',{}).catch(lost);
+});
+/* coming back from the black window: show the new state without any click */
+window.addEventListener('focus',function(){if((S.screen==='home'||S.screen==='done')&&!S.run)refresh().catch(lost);});
+window.addEventListener('beforeunload',function(e){if(S.run){e.preventDefault();e.returnValue='';}});
+window.addEventListener('pagehide',function(){try{navigator.sendBeacon('/api/bye?k='+K);}catch(e){}});
+
+function ping(){
+  return api('ping',{}).then(function(){S.fails=0;}).catch(function(){S.fails++;if(S.fails>=3)show('fatal');});
+}
+function boot(){
+  ping();
+  S.pinger=setInterval(ping,3000);
+  show('home');
+  refresh().then(function(i){
+    if(!i){show('fatal');return;}
+    if(i.running&&i.act&&TITLES[i.act]){
+      runView(i.act);
+      follow(onRunText,function(res){S.run=null;done(i.act,res,false);refresh().catch(lost);});
+    }else if(i.screen==='install'){
+      if(i.firebase)toast('Firebase 도구는 이미 설치되어 있어요.');else install();
+    }else if(i.screen==='uninstall'){
+      confirmScreen('uninstall');
+    }
+  }).catch(lost);
+}
+boot();
+})();
+</script>
+</body>
+</html>

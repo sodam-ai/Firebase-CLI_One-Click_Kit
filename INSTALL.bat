@@ -1,5 +1,13 @@
 @echo off
 chcp 949 >nul
+
+REM === Double click opens the dashboard window. "--classic" keeps this black window ===
+if /i "%~1"=="--classic" goto :CLASSIC
+if not exist "%~dp0lib\dash_launch.ps1" goto :CLASSIC
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dash_launch.ps1" -Screen install
+if "%errorlevel%"=="0" exit /b 0
+:CLASSIC
+
 setlocal EnableDelayedExpansion
 title Firebase Tools - One Click Installer (설치)
 
@@ -151,7 +159,7 @@ echo  HELP: Open firebase_install.log  (문제 시 기록 파일 확인)
 echo.
 echo ==============================================
 echo.
-pause
+if not defined KIT_GUI pause
 exit /b 0
 
 
@@ -169,8 +177,9 @@ echo.
 echo NO_NODE error at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
 
 REM === Offer automatic install via winget (Windows 10/11) ===
-set "TRYAUTO="
-set /p "TRYAUTO=Install Node.js automatically now? / 자동 설치할까요? (Y/N): "
+REM Install Node.js without asking (the dashboard may still pass N)
+set "TRYAUTO=Y"
+if defined KIT_GUI if defined KIT_ANS_NODE set "TRYAUTO=%KIT_ANS_NODE%"
 if /i "!TRYAUTO!"=="Y" goto :AUTO_NODE
 goto :MANUAL_NODE
 
@@ -188,8 +197,14 @@ echo    (Node.js 를 설치 중입니다. 잠시만 기다리세요.)
 echo    If a permission window appears, click YES.
 echo    (권한 창이 뜨면 예 를 누르세요.)
 echo.
-winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+call winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+set "WINGET_RC=%errorlevel%"
 echo Auto Node.js install attempted at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
+if "%WINGET_RC%"=="0" goto :NODE_DONE
+if exist "%ProgramFiles%\nodejs\node.exe" goto :NODE_DONE
+goto :NODE_FAILED
+
+:NODE_DONE
 echo.
 echo ==============================================
 echo    NODE.JS INSTALL FINISHED (Node.js 설치 끝)
@@ -203,8 +218,18 @@ echo    1) Close this window           (이 창을 닫고)
 echo    2) Run INSTALL.bat again       (INSTALL.bat 다시 실행)
 echo       or run 시작하기.bat press 1 (또는 시작하기.bat 에서 1번)
 echo.
-pause
+if not defined KIT_GUI pause
 exit /b 7
+
+:NODE_FAILED
+echo.
+echo    [WARN] Node.js was not installed. (Node.js 설치에 실패했습니다.)
+echo NODE_FAILED at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
+echo    Please install it by hand: https://nodejs.org/
+echo    (위 주소에서 직접 설치한 뒤 INSTALL.bat 을 다시 실행하세요.)
+echo.
+if not defined KIT_GUI pause
+exit /b 8
 
 :MANUAL_NODE
 echo.
@@ -216,7 +241,7 @@ echo    4) Open the file you just got    (받은 파일 열기)
 echo    5) Click Next, Next, Install     (다음, 다음, 설치)
 echo    6) Run INSTALL.bat one more time (INSTALL.bat 다시 실행)
 echo.
-pause
+if not defined KIT_GUI pause
 exit /b 2
 
 
@@ -235,7 +260,7 @@ echo    Install Node.js again.         (Node.js 를 다시 설치)
 echo    Then run INSTALL.bat again.    (그 다음 INSTALL.bat 다시 실행)
 echo.
 echo NO_NPM error at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
+if not defined KIT_GUI pause
 exit /b 2
 
 
@@ -256,7 +281,7 @@ echo    3) At work or school, ask IT    (회사/학교면 IT에 문의)
 echo    4) Run INSTALL.bat one more time (다시 실행)
 echo.
 echo NO_NET error at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
+if not defined KIT_GUI pause
 exit /b 6
 
 
@@ -278,7 +303,7 @@ echo  HELP: Open firebase_install.log in this folder.
 echo  (도움말: 이 폴더의 firebase_install.log 마지막 줄을 보세요.)
 echo.
 echo INSTALL_FAILED at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
+if not defined KIT_GUI pause
 exit /b 3
 
 
@@ -301,5 +326,5 @@ echo  If you see a version number, you are good!
 echo  (버전 숫자가 보이면 성공입니다.)
 echo.
 echo VERIFY_FAILED at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
+if not defined KIT_GUI pause
 exit /b 4

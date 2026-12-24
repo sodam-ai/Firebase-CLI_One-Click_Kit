@@ -140,7 +140,7 @@ while ($running) {
             if (-not $hasNode) {
                 Write-Host '  (Node.js가 없으면 자동 설치를 권할 수 있어요. 그때만 뜨는 허용 창은 [예] 눌러도 안전합니다.)' -ForegroundColor Gray
             }
-            Start-Process -FilePath (Join-Path $Root 'INSTALL.bat')
+            Start-Process -FilePath (Join-Path $Root 'INSTALL.bat') -ArgumentList '--classic'
             Write-Host ''
             Write-Host '  설치가 끝나면 이 창으로 돌아와 아무 키나 누르세요. 상태를 다시 확인합니다.' -ForegroundColor Gray
             Pause-Key
@@ -151,7 +151,7 @@ while ($running) {
                 Write-Host '  아직 설치가 안 되어 있어요. 먼저 [1] 설치하기 부터 해주세요.' -ForegroundColor Yellow
                 Pause-Key
             } else {
-                Start-Process -FilePath (Join-Path $Root 'RUN.bat')
+                Start-Process -FilePath (Join-Path $Root 'RUN.bat') -ArgumentList '--classic'
                 Write-Host ''
                 Write-Host '  사용 메뉴 창을 열었습니다. 그 창에서 번호를 고르세요.' -ForegroundColor Gray
                 Pause-Key
@@ -159,8 +159,8 @@ while ($running) {
         }
         '3' {
             Write-Host ''
-            Write-Host '  제거 창을 엽니다. 정말 지울지 한 번 더 물어봅니다(YES 입력).' -ForegroundColor Gray
-            Start-Process -FilePath (Join-Path $Root 'UNINSTALL.bat')
+            Write-Host '  제거 창을 엽니다. 정말 지울지 한 번 더 물어봅니다(Y 를 눌러 확인).' -ForegroundColor Gray
+            Start-Process -FilePath (Join-Path $Root 'UNINSTALL.bat') -ArgumentList '--classic'
             Pause-Key
         }
         '4' {
