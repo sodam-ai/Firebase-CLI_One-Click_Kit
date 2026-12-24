@@ -12,7 +12,9 @@ $Root   = Split-Path -Parent $LibDir
 Set-Location $Root
 
 # 다운로드 차단(Mark of the Web) 자동 해제 - 받은 파일이 윈도우에 막히지 않게
-try { Get-ChildItem -LiteralPath $Root -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue } catch {}
+foreach ($f in @('INSTALL.bat', 'RUN.bat', 'UNINSTALL.bat', '시작하기.bat', 'lib\dash_launch.ps1', 'lib\dash_server.ps1', 'lib\dashboard.html', 'lib\start.ps1')) {
+    try { Unblock-File -LiteralPath (Join-Path $Root $f) -ErrorAction Stop } catch {}
+}
 
 function Has-Command([string]$name) {
     $c = Get-Command $name -ErrorAction SilentlyContinue

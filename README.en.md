@@ -202,7 +202,7 @@ You **don't need to memorize commands.** Just click and the kit runs it for you.
 - **No administrator rights are needed for install or uninstall.** firebase-tools is installed/removed only in **your user folder** (`AppData\Roaming\npm`), so no Yes/No admin popup appears.
   - Exception: only when **Node.js is missing and auto-installed** may a Windows permission window appear once (to install the engine) → **[Yes]**, it's safe.
 - **Deploy** and **uninstall** ask for **one confirmation** (dashboard: one button / black window: `Y` + Enter; Enter alone cancels).
-- **Uninstall** leaves a settings copy (`firebase-tools.json.backup`) in the kit folder. **It contains login data — do not share it.**
+- **Uninstall** keeps **no settings copy** unless you ask (dashboard: checkbox / black window: `B` + Enter). The copy (`firebase-tools.json.backup`) **contains login data — do not share it.**
 - **Uninstall** keeps **your code files, Node.js, and your data on Google's servers** intact. It removes firebase-tools and its settings/cache, and also empties the npm temporary cache.
 
 ---

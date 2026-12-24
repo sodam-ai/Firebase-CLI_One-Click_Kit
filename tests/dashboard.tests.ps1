@@ -343,7 +343,7 @@ function Run-Job($s, $body) {
     while ($true) {
         $l = (Api $s "/api/log?from=$off").json
         $off = $l.off; $text += $l.text
-        if (-not $l.running) { $l = (Api $s "/api/log?from=$off").json; $text += $l.text; return @{ code = 200; rc = $l.rc; text = $text } }
+        if (-not $l.running) { $l = (Api $s "/api/log?from=$off").json; $text += $l.text; return @{ code = 200; rc = $l.rc; text = $text; latest = $l.latest; mine = $l.mine } }
         if ((Get-Date) -gt $until) { throw 'job did not finish' }
         Start-Sleep -Milliseconds 200
     }
@@ -627,9 +627,17 @@ function Invoke-Menu($sb, [int]$number, [string]$answer) {
     Stop-Mine $p.Id
 }
 
-Test 'fewer steps: uninstall needs only Y, and keeps a backup without asking' {
+Test 'fewer steps: uninstall needs only Y and leaves no login copy behind' {
     $sb = New-Sandbox
     $r = Invoke-Typed $sb 'UNINSTALL.bat' 'Y'
+    AssertEq $r.rc 0 "exit code`n$($r.out)"
+    Assert (-not (Test-Path -LiteralPath $sb.Login)) 'not removed'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $sb.Root 'firebase-tools.json.backup'))) 'copy made without asking'
+}
+
+Test 'fewer steps: uninstall B keeps a settings copy, still one answer' {
+    $sb = New-Sandbox
+    $r = Invoke-Typed $sb 'UNINSTALL.bat' 'B'
     AssertEq $r.rc 0 "exit code`n$($r.out)"
     Assert (-not (Test-Path -LiteralPath $sb.Login)) 'not removed'
     Assert (Test-Path -LiteralPath (Join-Path $sb.Root 'firebase-tools.json.backup')) 'backup missing'
@@ -781,6 +789,79 @@ Test 'window: Edge must not sign the temporary profile into the Microsoft accoun
     Assert ($a -like '*--disable-features=msImplicitSignin*') $a
     Assert ($a -like '*--app=http://127.0.0.1:41000/?k=abc *') $a
     Assert ($a -like '*--user-data-dir="C:\w\profile"*') $a
+}
+
+# ---------- review findings ----------
+Write-Host 'review findings'
+
+function Set-Downloaded([string]$path) { Set-Content -LiteralPath $path -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
+function Test-Downloaded([string]$path) { return [bool](Get-Item -LiteralPath $path -Stream Zone.Identifier -ErrorAction SilentlyContinue) }
+
+Test 'review: opening the dashboard unblocks only the kit files' {
+    $sb = New-Sandbox
+    $mine = Join-Path $sb.Root 'INSTALL.bat'
+    $other = Join-Path $sb.Root 'someone-else.exe'
+    Set-Content -LiteralPath $other -Value 'x'
+    Set-Downloaded $mine
+    Set-Downloaded $other
+    Invoke-Launch $sb @{ KIT_NO_BROWSER = '1'; KIT_READY_SECONDS = '2' } | Out-Null
+    Assert (-not (Test-Downloaded $mine)) 'kit file still blocked'
+    Assert (Test-Downloaded $other) 'a file that is not part of the kit was unblocked'
+}
+
+Test 'review: the Korean launcher does not unblock whole folders' {
+    $ps = [IO.File]::ReadAllText((Join-Path $Repo 'lib\start.ps1'), [Text.Encoding]::UTF8)
+    Assert ($ps -notmatch '(?m)^.*-Recurse.*Unblock-File') 'recursive unblock left'
+}
+
+Test 'review: starting again after closing the window opens it again' {
+    $sb = New-Sandbox
+    $s = Start-Server $sb
+    Api $s '/api/ping' @{} | Out-Null
+    Api $s '/api/bye' @{} | Out-Null
+    $r = Invoke-Launch $sb @{ KIT_NO_BROWSER = '1' }
+    AssertEq $r.rc 0 "exit code`n$($r.out)"
+    Start-Sleep -Seconds 8
+    Assert (-not $s.Proc.HasExited) 'server gone, the user is left with no window'
+    Assert (Test-Path -LiteralPath "$($s.Work)\window.log") 'window was not reopened'
+}
+
+Test 'review: a second start does not add a window while one is open' {
+    $sb = New-Sandbox
+    $s = Start-Server $sb
+    Api $s '/api/ping' @{} | Out-Null
+    Invoke-Launch $sb @{ KIT_NO_BROWSER = '1' } | Out-Null
+    Start-Sleep -Seconds 2
+    $opened = @(Get-Content -LiteralPath "$($s.Work)\window.log" -ErrorAction SilentlyContinue)
+    AssertEq $opened.Count 1 'only the first window'
+}
+
+Test 'review: the new version check says which versions it compared' {
+    $sb = New-Sandbox
+    $s = Start-Server $sb
+    $r = Run-Job $s @{ act = 'checknew' }
+    AssertEq $r.latest '15.0.0' 'latest'
+    AssertEq $r.mine '15.0.0' 'mine'
+    Assert ((Get-Page) -match 'res\.latest') 'page ignores the answer'
+}
+
+Test 'review: before install, login and jobs say install first' {
+    $sb = New-Sandbox
+    Remove-Item -LiteralPath (Join-Path $sb.Bin 'firebase.cmd')
+    $s = Start-Server $sb
+    foreach ($row in @(@('/api/terminal', 'login'), @('/api/terminal', 'reauth'), @('/api/run', 'whoami'), @('/api/run', 'projects'))) {
+        $r = Api $s $row[0] @{ act = $row[1] }
+        AssertEq $r.code 400 "$($row[1]) code"
+        AssertEq $r.json.err 'no-firebase' "$($row[1]) reason"
+    }
+    AssertEq (Api $s '/api/run' @{ act = 'checknew' }).code 200 'checknew needs npm only'
+    Assert ((Get-Page) -match 'no-firebase') 'page has no words for it'
+}
+
+Test 'review: a logged out account is not reported as a green success' {
+    $h = Get-Page
+    Assert ($h -match "act==='whoami'&&S\.info&&!S\.info\.loggedIn") 'whoami'
+    Assert ($h -notmatch 'id="cfBackup" checked') 'backup is pre-checked'
 }
 
 # ---------- summary ----------

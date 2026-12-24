@@ -169,7 +169,7 @@ summary{cursor:pointer;font-weight:700;color:var(--ink2)}
       <dt id="cfProjT">대상 프로젝트</dt><dd id="cfProj"></dd>
     </dl></div>
     <div class="panel" id="cfWhatBox"><b id="cfWhatT"></b><ul id="cfWhat"></ul>
-      <label class="opt" id="cfBackupL"><input type="checkbox" id="cfBackup" checked><span>지우기 전에 Firebase 설정을 키트 폴더에 백업하기 (백업 파일에는 로그인 정보가 들어 있으니 남에게 주지 마세요)</span></label>
+      <label class="opt" id="cfBackupL"><input type="checkbox" id="cfBackup"><span>(선택) 지우기 전에 Firebase 설정 사본을 키트 폴더에 남기기. 사본에는 로그인 정보가 들어 있으니 남에게 주지 마세요</span></label>
     </div>
     <div class="row">
       <button class="btn pri" type="button" id="cfGo">시작</button>
@@ -273,9 +273,11 @@ function refresh(){return api('status').then(function(r){if(r.code===200){S.info
 function terminal(act){
   api('terminal',{act:act}).then(function(r){
     var login=(act==='login'||act==='reauth');
+    if(r.json&&r.json.err==='no-firebase'){toast(NEED_INSTALL);return;}
     toast(r.code!==200?'창을 열지 못했어요.':login?'로그인 창을 열었어요. 질문에 Y 또는 N 으로 답하면 브라우저가 열립니다.':'검은 창을 열었어요. 거기서 이어서 하세요.');
   }).catch(lost);
 }
+var NEED_INSTALL='먼저 “설치하기”를 눌러 Firebase 도구를 설치해 주세요.';
 function openTarget(kind){
   api('open',{kind:kind}).then(function(r){toast(r.code===200?'열었어요.':'열지 못했어요.');}).catch(lost);
 }
@@ -297,7 +299,7 @@ function follow(onText,onEnd){
       if(j.text){all+=j.text;if(all.length>200000)all=all.slice(-200000);onText(all);}
       if(j.running){setTimeout(function(){step(false);},600);}
       else if(!last){step(true);}
-      else{onEnd({rc:j.rc,text:all,project:j.project});}
+      else{onEnd({rc:j.rc,text:all,project:j.project,latest:j.latest,mine:j.mine});}
     }).catch(lost);
   }
   step(false);
@@ -343,6 +345,7 @@ function done(act,res,stopped,err){
   var v=verdict(act,res.rc);
   if(stopped)v=['warn','멈췄어요',isDeploy(act)?'일부만 올라갔을 수 있어요. 다시 배포해 확인해 주세요.':'작업을 중간에 멈췄습니다.'];
   if(err==='no-project')v=['warn','프로젝트가 아직 없어요','“새 프로젝트 만들기”를 먼저 해 주세요.'];
+  else if(err==='no-firebase')v=['warn','먼저 설치가 필요해요',NEED_INSTALL];
   else if(err)v=['bad','시작하지 못했어요','처음 화면에서 다시 해 주세요.'];
   clear($('#doneList'));
   var main=$('#doneMain');main.hidden=true;
@@ -352,6 +355,16 @@ function done(act,res,stopped,err){
   }
   if(!err&&!stopped&&res.rc!==0&&(act==='current'||act==='use')&&S.info&&!S.info.hasProject){v=['warn','이 폴더에는 프로젝트 설정이 없어요','“새 프로젝트 만들기”를 먼저 해 주세요.'];}
   else if(!err&&!stopped&&res.rc!==0&&act==='current'){v=['warn','고른 프로젝트가 없어요','“프로젝트 고르기”에서 하나를 골라 주세요.'];}
+  /* a finished command is not always good news */
+  var out=!err&&!stopped&&S.info&&!S.info.loggedIn;
+  if(!err&&!stopped&&res.rc===0&&act==='whoami'&&S.info&&!S.info.loggedIn)v=['warn','로그인이 안 되어 있어요','“로그인”을 눌러 구글 계정을 연결해 주세요.'];
+  if(out&&res.rc!==0&&['projects','use','sites','logs','deploy','deploy-hosting','deploy-functions'].indexOf(act)>=0)v=['warn','로그인이 안 되어 있어요','먼저 로그인한 뒤 다시 해 주세요.'];
+  if(v[1]==='로그인이 안 되어 있어요'){main.textContent='로그인';main.onclick=function(){terminal('login');};main.hidden=false;}
+  if(err==='no-firebase'){main.textContent='설치하기';main.onclick=install;main.hidden=false;}
+  if(!err&&!stopped&&act==='checknew'&&res.rc===0&&res.latest&&res.mine){
+    if(res.latest===res.mine){v=['ok','이미 최신이에요','내 버전: '+res.mine];}
+    else{v=['warn','업데이트가 있어요','내 버전 '+res.mine+' → 최신 '+res.latest];main.textContent='업데이트';main.onclick=function(){start('update');};main.hidden=false;}
+  }
   if(act==='install'&&res.rc===0){main.textContent='로그인';main.onclick=function(){terminal('login');};main.hidden=false;}
   if(act==='install'&&res.rc===7){main.textContent='설치하기';main.onclick=install;main.hidden=false;}
   $('#doneBox').className='banner '+v[0];

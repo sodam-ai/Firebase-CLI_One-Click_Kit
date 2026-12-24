@@ -104,6 +104,21 @@ function Get-BrowserArgs([string]$dir, [int]$port, [string]$token) {
         '" --no-first-run --no-default-browser-check --disable-features=msImplicitSignin --window-size=1100,860')
 }
 
+function Open-Window {
+    if ($env:KIT_NO_BROWSER) { Add-Content -LiteralPath (Join-Path $WorkDir 'window.log') -Value 'open'; return }
+    $script:browser = Start-Process -FilePath $exe -ArgumentList (Get-BrowserArgs $WorkDir $port $token) -PassThru
+}
+
+# a second start leaves a flag: reopen only when our window is really gone
+function Test-Reopen {
+    if (-not (Test-Path -LiteralPath $reopenFlag)) { return }
+    Remove-Item -LiteralPath $reopenFlag -Force -ErrorAction SilentlyContinue
+    if ($script:byeAt -or ($script:browser -and $script:browser.HasExited)) {
+        Open-Window
+        $script:byeAt = $null; $script:lastPing = Get-Date
+    }
+}
+
 function Stop-Tree($p) {
     if ($p -ne $null -and -not $p.HasExited) {
         try { & "$env:SystemRoot\System32\taskkill.exe" /PID $p.Id /T /F | Out-Null } catch {}
@@ -137,6 +152,14 @@ $terminalItems = @{
 $terminalBats = @{ 'install' = 'INSTALL.bat'; 'uninstall' = 'UNINSTALL.bat' }
 # these close their window by themselves when they succeed
 $terminalDirect = @{ 'login' = 'firebase login'; 'reauth' = 'firebase login --reauth' }
+
+function Test-Missing([string]$act) {
+    $needs = @('login', 'reauth', 'whoami', 'logout', 'version', 'projects', 'use', 'current', 'sites', 'logs', 'where') + @($deployJobs.Keys)
+    if ($needs -cnotcontains $act) { return $false }
+    Update-Path
+    Add-NpmPrefix
+    return (-not (Get-Command firebase -CommandType Application, ExternalScript -ErrorAction SilentlyContinue))
+}
 
 function Start-Run([string]$act, [string]$line, [hashtable]$extra, [int]$limit) {
     Update-Path
@@ -236,7 +259,12 @@ function Read-Log([long]$from) {
     if ($script:child -ne $null -and -not $running) { $rc = $script:child.ExitCode }
     $project = $null
     if ($script:childAct -ceq 'current' -and $rc -ne $null -and $rc -eq 0) { $project = Find-ProjectId }
-    return @{ off = $off; text = $text.ToString(); running = $running; rc = $rc; act = $script:childAct; project = $project }
+    $latest = $null; $mine = $null
+    if ($script:childAct -ceq 'checknew' -and $rc -ne $null -and $rc -eq 0) {
+        $latest = [string](@([IO.File]::ReadAllLines($script:childLog) | Where-Object { $_ -match '^\d+\.\d+\.\d+' }) | Select-Object -Last 1)
+        $mine = [string](Get-ToolVersion 'firebase' '--version')
+    }
+    return @{ off = $off; text = $text.ToString(); running = $running; rc = $rc; act = $script:childAct; project = $project; latest = $latest; mine = $mine }
 }
 
 # returns $false when the button has no black window
@@ -318,6 +346,7 @@ function Invoke-Api($ctx, [string]$path, $req) {
     $body = Read-Body $req
     if ($path -eq '/api/run') {
         if (Test-JobRunning) { Send-Json $ctx @{ err = 'busy' } 409; return }
+        if (Test-Missing ([string]$body.act)) { Send-Json $ctx @{ err = 'no-firebase' } 400; return }
         $err = Invoke-Run $body
         if ($err) { Send-Json $ctx @{ err = $err } 400 } else { Send-Json $ctx @{ ok = $true } }
         return
@@ -328,6 +357,7 @@ function Invoke-Api($ctx, [string]$path, $req) {
         Send-Json $ctx @{ ok = $true }; return
     }
     if ($path -eq '/api/terminal') {
+        if (@('login', 'reauth') -ccontains [string]$body.act -and (Test-Missing ([string]$body.act))) { Send-Json $ctx @{ err = 'no-firebase' } 400; return }
         if (Open-Terminal ([string]$body.act)) { Send-Json $ctx @{ ok = $true } } else { Send-Json $ctx @{ err = 'act' } 400 }
         return
     }
@@ -354,7 +384,16 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     $hash = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($root.ToLowerInvariant())) | ForEach-Object { $_.ToString('x2') })
     $script:mutex = New-Object Threading.Mutex($true, ('Local\FirebaseKitDashboard_' + $hash), [ref]$owned)
-    if (-not $owned) { Write-Mark 'busy' 'busy'; exit 0 }
+    $reopenFlag = Join-Path ([IO.Path]::GetTempPath()) ('fbkit-dash-reopen-' + $hash)
+    if (-not $owned) {
+        # ask the running one to show its window; if it is just ending, take over instead
+        Set-Content -LiteralPath $reopenFlag -Value 'x' -ErrorAction SilentlyContinue
+        for ($i = 0; $i -lt 30 -and -not $owned -and (Test-Path -LiteralPath $reopenFlag); $i++) {
+            try { $owned = $script:mutex.WaitOne(200) } catch [Threading.AbandonedMutexException] { $owned = $true }
+        }
+        if (-not $owned) { Write-Mark 'busy' 'busy'; exit 0 }
+    }
+    Remove-Item -LiteralPath $reopenFlag -Force -ErrorAction SilentlyContinue
 
     $page = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'dashboard.html'), [Text.Encoding]::UTF8)
     $exe = $null
@@ -374,10 +413,7 @@ try {
     Update-Path
     Add-NpmPrefix
     Write-Mark 'listening' "$port $token"
-    if ($exe) {
-        $argStr = Get-BrowserArgs $WorkDir $port $token
-        $script:browser = Start-Process -FilePath $exe -ArgumentList $argStr -PassThru
-    }
+    Open-Window
 
     while ($true) {
         $ar = $script:listener.BeginGetContext($null, $null)
@@ -385,6 +421,7 @@ try {
         while (-not $got) {
             $got = $ar.AsyncWaitHandle.WaitOne(500)
             Test-JobLimit
+            Test-Reopen
             if (-not $got -and (Test-Exit)) { break }
         }
         if (-not $got) { break }

@@ -5,7 +5,10 @@ try {
     $lib = $PSScriptRoot
     $root = Split-Path -Parent $lib
     # remove the "downloaded from the internet" block, same as start.ps1 does
-    try { Get-ChildItem -LiteralPath $root -Recurse -File | Unblock-File } catch {}
+    # only our own files: the kit may sit directly in a folder full of other downloads
+    foreach ($f in @('INSTALL.bat', 'RUN.bat', 'UNINSTALL.bat', '시작하기.bat', 'lib\dash_launch.ps1', 'lib\dash_server.ps1', 'lib\dashboard.html', 'lib\start.ps1')) {
+        try { Unblock-File -LiteralPath (Join-Path $root $f) -ErrorAction Stop } catch {}
+    }
 
     $work = Join-Path ([IO.Path]::GetTempPath()) ('fbkit-dash-' + [Guid]::NewGuid().ToString('N').Substring(0, 12))
     New-Item -ItemType Directory -Path $work | Out-Null

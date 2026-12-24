@@ -66,16 +66,19 @@ echo ==============================================
 echo.
 
 set "CONFIRM="
+REM A settings copy holds login data, so none is kept unless asked for
+set "BACKUP_ANS=N"
 if defined KIT_GUI set "CONFIRM=%KIT_ANS_CONFIRM%"
-if not defined KIT_GUI set /p "CONFIRM=Remove now? Y + Enter (Enter only = cancel) / 지우려면 Y 입력 후 Enter: "
+if not defined KIT_GUI echo  Y = remove    B = keep a settings copy, then remove    Enter = cancel
+if not defined KIT_GUI echo  Y = 지우기    B = 설정 사본을 남기고 지우기    Enter = 취소
+if not defined KIT_GUI set /p "CONFIRM=Y / B + Enter: "
 
+if /i "!CONFIRM!"=="B" set "BACKUP_ANS=Y"& goto :CONFIRMED
 if /i "!CONFIRM!"=="Y" goto :CONFIRMED
 if /i "!CONFIRM!"=="YES" goto :CONFIRMED
 goto :CANCELLED
 
 :CONFIRMED
-REM Settings are backed up without asking (the dashboard may pass N)
-set "BACKUP_ANS=Y"
 if defined KIT_GUI if defined KIT_ANS_BACKUP set "BACKUP_ANS=%KIT_ANS_BACKUP%"
 if /i not "!BACKUP_ANS!"=="Y" goto :SKIP_BACKUP
 
