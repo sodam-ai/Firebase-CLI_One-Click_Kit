@@ -1,5 +1,13 @@
 @echo off
 chcp 949 >nul
+
+REM === Double click opens the dashboard window. "--classic" keeps this black window ===
+if /i "%~1"=="--classic" goto :CLASSIC
+if not exist "%~dp0lib\dash_launch.ps1" goto :CLASSIC
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dash_launch.ps1" -Screen home
+if "%errorlevel%"=="0" exit /b 0
+:CLASSIC
+
 setlocal EnableDelayedExpansion
 title Firebase Tools - Menu (메뉴)
 
@@ -13,6 +21,10 @@ REM === Dynamic paths (no hardcoded paths) ===
 set "SCRIPT_DIR=%~dp0"
 set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 cd /d "%SCRIPT_DIR%"
+
+REM === The dashboard can open this menu at one item: RUN.bat --classic 9 ===
+set "JUMP="
+if /i "%~1"=="--classic" set "JUMP=%~2"
 
 REM === Add npm global folder to PATH for this session ===
 set "NPM_PREFIX="
@@ -35,6 +47,12 @@ if defined FB_LATEST if defined FB_LOCAL if not "!FB_LATEST!"=="!FB_LOCAL!" set 
 
 :MENU
 cls
+if not defined JUMP goto :SHOW_MENU
+set "CHOICE=%JUMP%"
+set "JUMP="
+goto :DISPATCH
+
+:SHOW_MENU
 echo.
 echo ==============================================
 echo    FIREBASE TOOLS - MAIN MENU  (메인 메뉴)
@@ -42,7 +60,7 @@ echo ==============================================
 echo  You have / 현재 버전:  v!FB_LOCAL!
 echo  Newest   / 최신 버전:  v!FB_LATEST!
 echo  Tip / 안내:  !UPDATE_NOTE!
-echo  Folder / 폴더:  %SCRIPT_DIR%
+echo  Folder / 폴더:  !SCRIPT_DIR!
 echo ==============================================
 echo.
 echo   FIRST TIME? Order:  1 (login) ^> 9 (make project) ^> 15 (deploy)
@@ -89,6 +107,7 @@ echo ==============================================
 set "CHOICE="
 set /p "CHOICE=Type a number / 번호 입력 후 Enter: "
 
+:DISPATCH
 if "%CHOICE%"=="1" goto :DO_LOGIN
 if "%CHOICE%"=="2" goto :DO_LOGOUT
 if "%CHOICE%"=="3" goto :DO_WHOAMI
@@ -297,7 +316,7 @@ cls
 echo.
 echo --- MAKE A NEW FIREBASE PROJECT HERE (새 프로젝트 만들기) ---
 echo.
-echo Folder / 폴더: %SCRIPT_DIR%
+echo Folder / 폴더: !SCRIPT_DIR!
 echo.
 echo Firebase will ask you some questions.
 echo (Firebase가 영어로 몇 가지 질문을 합니다.)
@@ -402,8 +421,12 @@ echo Other people will see your changes.
 echo (인터넷에 공개되어 누구나 볼 수 있게 됩니다.)
 echo.
 set "CONFIRM="
-set /p "CONFIRM=Type YES to deploy / 배포하려면 YES 입력: "
-if /i not "!CONFIRM!"=="YES" goto :DEPLOY_CANCEL
+set /p "CONFIRM=Deploy now? Y + Enter (Enter only = cancel) / 올리려면 Y 입력 후 Enter: "
+if /i "!CONFIRM!"=="Y" goto :GO_ALL
+if /i "!CONFIRM!"=="YES" goto :GO_ALL
+goto :DEPLOY_CANCEL
+
+:GO_ALL
 echo.
 echo Deploying. Please wait... (배포 중입니다. 잠시만 기다리세요.)
 call firebase deploy
@@ -451,8 +474,12 @@ echo This will send only the web files to Firebase.
 echo (웹페이지 파일만 인터넷에 올립니다.)
 echo.
 set "CONFIRM="
-set /p "CONFIRM=Type YES to deploy hosting / 올리려면 YES 입력: "
-if /i not "!CONFIRM!"=="YES" goto :DEPLOY_CANCEL
+set /p "CONFIRM=Deploy now? Y + Enter (Enter only = cancel) / 올리려면 Y 입력 후 Enter: "
+if /i "!CONFIRM!"=="Y" goto :GO_HOSTING
+if /i "!CONFIRM!"=="YES" goto :GO_HOSTING
+goto :DEPLOY_CANCEL
+
+:GO_HOSTING
 echo.
 call firebase deploy --only hosting
 echo.
@@ -470,8 +497,12 @@ echo This will send only your Cloud Functions code.
 echo (기능(Functions) 코드만 인터넷에 올립니다.)
 echo.
 set "CONFIRM="
-set /p "CONFIRM=Type YES to deploy functions / 올리려면 YES 입력: "
-if /i not "!CONFIRM!"=="YES" goto :DEPLOY_CANCEL
+set /p "CONFIRM=Deploy now? Y + Enter (Enter only = cancel) / 올리려면 Y 입력 후 Enter: "
+if /i "!CONFIRM!"=="Y" goto :GO_FUNCTIONS
+if /i "!CONFIRM!"=="YES" goto :GO_FUNCTIONS
+goto :DEPLOY_CANCEL
+
+:GO_FUNCTIONS
 echo.
 call firebase deploy --only functions
 echo.

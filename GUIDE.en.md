@@ -23,12 +23,10 @@
 ## 0. Before you start (just one thing)
 
 Double-click **`시작하기.bat`** (Start Here) in the folder.
-In blue text it shows **your PC status** and **"what to do now"** in one line. Just follow that.
+A **dashboard window** opens; the **지금 할 일** (next step) band shows the button to press.
 
-> A black (or blue) window may appear — that's normal.
-
-**How to choose a menu:** move with the **up/down arrows (↑↓) and press Enter**, or press a **number key**.
-The green **"지금 이것! ←" (do this now)** is your next step. The red **(주의 / caution)** marks the item to be careful with (Uninstall).
+> A black window that appears briefly and closes is normal.
+> The dashboard is **Korean only**. For English text, type `cmd /k RUN.bat --classic` in the folder's address bar and press Enter, then use the numbered menu.
 
 ---
 
@@ -46,23 +44,21 @@ Windows may **lock** files downloaded from the internet for safety. Just unblock
 
 ## 1. Install (just once)
 
-1. `시작하기.bat` → choose **[1] Install** (pick with arrows + Enter, or press number `1`).
-2. (The **admin permission window usually does not appear** now. It may appear once only if Node.js is auto-installed → then press **[Yes]**.)
-3. A black window runs in English. **Don't close it; wait** (1–3 minutes).
-4. When you see `ALL DONE! INSTALL WAS A SUCCESS!`, it succeeded.
+1. Double-click `INSTALL.bat` → the window opens and **installation starts right away.** (From `시작하기.bat`, press **설치하기** once.)
+2. **Don't close it; wait** (1–3 minutes).
+3. **설치가 끝났어요** (install finished) means it succeeded.
 
-**If it says Node.js (the engine) is missing?**
-→ It asks "Install automatically? (Y/N)". Press **`Y`** and it installs for you.
-→ When auto-install finishes, close the window and run **`시작하기.bat` once more**.
+**Node.js (the engine) is missing?** It is installed too, without asking.
+If a Windows **permission window** appears once, press **[Yes]**.
 
 ---
 
 ## 2. First use — Login (connect your Google account)
 
-1. `시작하기.bat` → **[2] Use**
-2. In the menu, choose **1) Login to Firebase**
-3. A web browser opens by itself → **sign in with your Google account**
-4. When you see "success", close the browser and return to the black window.
+1. After install the **login window opens by itself.** (Later: the **로그인** card.)
+2. Answer the two English questions with **Y or N** and Enter
+3. A web browser opens → **sign in with your Google account**
+4. On success the black window closes itself, and the dashboard shows you are logged in.
 
 > You only log in once. It's remembered afterward.
 
@@ -72,9 +68,9 @@ Windows may **lock** files downloaded from the internet for safety. Just unblock
 
 Order matters: **Login → Create project → Deploy**
 
-1. Menu **9) Make a new Firebase project here**
+1. **새 프로젝트 만들기** (create project) card — a black window opens
 2. When English questions appear, pick with **arrow keys (↑↓) and spacebar**, then **Enter**
-3. Use menu **10** to see your project list, and **11** to pick the project to use
+3. **프로젝트 고르기** (pick project) card — click the project to use
 
 ---
 
@@ -82,17 +78,20 @@ Order matters: **Login → Create project → Deploy**
 
 > Deploy = making your app **public on the internet for everyone to see**.
 
-1. Menu **15) Deploy everything**
-2. For safety, you must type **`YES` (uppercase)** to proceed.
-3. If there's no project config (`firebase.json`), the kit **blocks it** and tells you "do menu 9 first".
+1. **Check on your own PC first:** the **내 PC에서 실행** card → open the address shown in the black window in your browser → press **Ctrl + C** in the black window to stop
+2. Press the **전부 배포** (deploy everything) card
+3. Check the **target project** on the confirm screen and **press one button** (it uploads only to the project shown there)
+> If there's no project config (`firebase.json`), the kit **blocks it** and tells you to create a project first.
 
 ---
 
 ## 5. Uninstall (remove)
 
-1. `시작하기.bat` → **[3] Uninstall** (red **(caution)** mark)
-2. Type **`YES`** → it asks whether to back up settings (Y/N).
+1. Double-click `UNINSTALL.bat` (or the **제거하기** card)
+2. **Press one button** on the confirm screen
 3. It is cleanly removed.
+
+A settings copy is kept **only if you ask** (checkbox on the confirm screen / `B` in the black window). It is saved in the kit folder as `firebase-tools.json.backup`, and earlier copies get a number such as `.backup2`. It **contains login data — do not share it.**
 
 **Rest assured:** even after removal,
 - your **code files** stay,
@@ -109,14 +108,18 @@ Order matters: **Login → Create project → Deploy**
 | `firebase ... not found` (installed but not found) | Close all windows and run `시작하기.bat` in a **fresh window** |
 | `Can not reach the internet` | Check Wi-Fi/internet and retry |
 | `Install did not work` | Open **`firebase_install.log`** in the folder and read the last line (antivirus / corporate network blocking is common) |
+| A black window appears instead of the dashboard | Use the numbered menu; it does the same things |
 | Typed a wrong menu number | It just returns to the menu. No worries |
+| **"대시보드와 연결이 끊겼어요"** (dashboard disconnected) | Close the window and run the bat file again |
+| Deploy fails | Check **login** in the status chips → **pick project** → try again |
+| Fails at once and the folder name has `!` or `%` | Remove that character from the folder name and try again |
 
 ---
 
 ## 7. FAQ
 
 **Q. Do I need to memorize commands?**
-A. No. Just press numbers. (Advanced users can type their own command in RUN menu 25.)
+A. No. Just click. (Advanced users can use the "type your own" card.)
 
 **Q. Does it cost money?**
 A. This kit is free. But heavy Firebase usage may incur Google charges — check the Google console. (This kit is unrelated to fees.)

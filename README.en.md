@@ -31,7 +31,9 @@
 - **firebase-tools** = the **program (CLI) that controls Firebase from your PC**.
 - **This kit** = a Korean-first helper that lets **beginners install, use, and remove** firebase-tools **with clicks only**.
 
-> One-line summary: **Double-click `시작하기.bat` (Start Here) → press the number the screen tells you.** That's it.
+> One-line summary: **Double-click `시작하기.bat` (Start Here) → press the "지금 할 일" (next step) button in the dashboard window.** That's it.
+>
+> ⚠️ The dashboard window is **Korean only**. For the English black-window menu, type `cmd /k RUN.bat --classic` in the address bar of the kit folder and press Enter (same for `INSTALL.bat` and `UNINSTALL.bat`).
 
 ---
 
@@ -39,11 +41,11 @@
 
 | Step | What | How |
 |---|---|---|
-| **1** | Open the kit | Double-click **`시작하기.bat`** (Start Here) in the folder |
-| **2** | Install | Choose **[1] Install** (arrow keys or number `1`) |
-| **3** | Log in & use | **[2] Use** → menu **1) Login** → then any task |
+| **1** | Open the kit | Double-click **`시작하기.bat`** → a **dashboard window** opens |
+| **2** | Install | Press **설치하기** (Install) once. Node.js is installed too if missing |
+| **3** | Log in | A **login window opens right after install** → sign in with Google |
 
-> The top of the screen always points to your next step with **"지금 이것! ←" (do this now)**. Just follow it.
+> The **지금 할 일** (next step) band at the top always shows which button to press.
 
 ---
 
@@ -53,16 +55,17 @@
 |---|---|---|
 | **Windows 10 / 11** | ✅ Required | This kit is for Windows only. |
 | **Internet connection** | ✅ Required | Needed for install, login, and deploy. |
+| **Edge or Chrome** | For the dashboard | Windows ships with Edge. If neither can be opened, the black-window mode opens instead. |
 | **Node.js** (includes npm) | ✅ Required | The **engine** firebase-tools runs on. **You don't need it beforehand** — the installer **offers to install it automatically.** |
 | **Google account** | Required to use | Needed for login / projects / deploy. (Not needed just to install.) |
 
-> When you open `시작하기.bat`, the top **[Your PC status]** panel automatically shows whether Node.js, Firebase, and login are ready.
+> When you open `시작하기.bat`, the top of the window automatically shows whether Node.js, Firebase, and login are ready.
 
 ---
 
 ## 4. How to Download
 
-1. On the GitHub kit page, click the green **`< > Code`** button → **`Download ZIP`** (or a zip from Releases).
+1. On the kit's GitHub page, click the green **`< > Code`** button → **`Download ZIP`**.
 2. **Right-click the zip → Extract All**.
 3. When you see `시작하기.bat` inside the extracted folder, you're ready.
 
@@ -75,55 +78,49 @@
 
 ## 5. How to Install
 
-1. Double-click **`시작하기.bat`**.
-2. Choose **[1] Install** (move with ↑↓ arrows and press **Enter**, or press number **`1`**).
-3. A black install window runs in English. **Do not close it; wait 1–3 minutes.**
-4. When you see `ALL DONE! INSTALL WAS A SUCCESS!`, install **succeeded**.
+1. Double-click **`INSTALL.bat`** → the dashboard opens and **installation starts right away.** (From `시작하기.bat`, press **설치하기** once.)
+2. **Do not close the window; wait 1–3 minutes.** An install cannot be stopped half way.
+3. **설치가 끝났어요** (install finished) means success. If you are not logged in, the login window opens next.
 
-**If it says Node.js (the engine) is missing?**
-→ It asks "Install Node.js automatically? (Y/N)". Type **`Y`** and it installs for you.
-→ Only then a Windows permission window may appear once (for Node) → **[Yes]**. It's safe.
-→ When auto-install finishes, close the window and run **`시작하기.bat` once more**.
+**Node.js (the engine) is missing?** It is installed too, without asking.
+→ A Windows permission window may appear once (for Node) → **[Yes]**. It's safe.
 
-> 💡 Install needs **no administrator rights**, because firebase-tools installs into **your own user folder**. (That's why no Yes/No admin popup appears.)
+> 💡 Install needs **no administrator rights**, because firebase-tools installs into **your own user folder** (Node.js is the only exception).
 
 ---
 
 ## 6. How to Run & Use
 
-After install, go to **`시작하기.bat` → [2] Use**, which opens the **Use menu (RUN)** with 25 actions.
+Double-click **`시작하기.bat`** (or `RUN.bat`) and click the card you need.
 
 ### First-time order (workflow)
 
 ```
-[1] Login  ->  [9] Create project  ->  [11] Pick project  ->  [15] Deploy (publish online)
- (Google)        (firebase init)         (project to use)        (make it public)
+Login  ->  Create project  ->  Pick project  ->  Run on my PC (check)  ->  Deploy (publish online)
 ```
 
-1. **Login (menu 1):** a browser opens → **sign in with your Google account** → close it on success. (Once only; it's remembered.)
-2. **Create project (menu 9):** when English questions appear, use **arrow keys (↑↓) + spacebar** to pick, then **Enter**.
-3. **Pick project (menu 11):** enter the ID you saw in your project list (menu 10).
-4. **Deploy (menu 15):** publishes your app **to the internet**. For safety you must type **`YES` (uppercase)** to proceed.
-
-> "Deploy" goes public, so the kit always asks once more. Closing the window does nothing harmful.
+1. **Login:** a black window opens → answer two English questions with **Y or N** → **sign in with your Google account** in the browser. The black window closes itself on success.
+2. **Create project:** in the black window use **arrow keys (↑↓) + spacebar**, then **Enter**.
+3. **Pick project:** just click it in the list.
+4. **Run on my PC (check before publishing):** the **내 PC에서 실행** card → open the address shown in the black window in your browser → press **Ctrl + C** in the black window to stop.
+5. **Deploy:** check the target project on the confirm screen and **press one button.** Your app goes **public**. The dashboard uploads **only to the project shown on that screen.**
 
 ---
 
 ## 7. How It Works
 
 ```
-시작하기.bat ──> lib\start.ps1 (Korean guide: status detection + menu)
-                     │
-                     ├─ [1] ──> INSTALL.bat    (install firebase-tools)
-                     ├─ [2] ──> RUN.bat        (login/projects/deploy, 25 menus)
-                     ├─ [3] ──> UNINSTALL.bat  (safe removal)
-                     ├─ [4] ──> 사용설명서.md  (open beginner guide)
-                     └─ [5] ──> open Firebase website
+시작하기.bat / INSTALL.bat / RUN.bat / UNINSTALL.bat
+        │
+        └─> lib\dash_launch.ps1 ──> lib\dash_server.ps1 (a small server inside your PC only)
+                                          │
+                                          └─> lib\dashboard.html (the window, in Edge or Chrome)
+
+If the dashboard cannot open -> the previous black window opens instead.
 ```
 
-- **`시작하기.bat`** is the **single door** that opens the Korean guide (`lib\start.ps1`). The other `.bat` files are **run automatically** by the guide, so you don't click them directly.
-- The guide **auto-detects** your PC state (Node, Firebase, login) and **points to your next step**.
-- Real work runs in the black (English) window, but the guide explains it in Korean first.
+- The server listens only on **your own PC (127.0.0.1)** and stops when you close the window.
+- **Prefer the black window?** Use `--classic` (see the top of this document).
 
 ---
 
@@ -133,11 +130,13 @@ After install, go to **`시작하기.bat` → [2] Use**, which opens the **Use m
 
 | File | Role |
 |---|---|
-| **`시작하기.bat`** | Korean guide. **Start here.** |
-| `INSTALL.bat` | Install firebase-tools (run automatically) |
-| `RUN.bat` | 25-menu: login, projects, deploy (run automatically) |
-| `UNINSTALL.bat` | Safe removal (run automatically; keeps your code) |
-| `lib\start.ps1` | The body of the Korean guide |
+| **`시작하기.bat`** | Opens the dashboard. **Start here.** |
+| `INSTALL.bat` | Double-click starts the install |
+| `RUN.bat` | Double-click opens the dashboard; `--classic` gives the 25-menu |
+| `UNINSTALL.bat` | Double-click shows the remove confirm screen (keeps your code) |
+| `lib\dash_launch.ps1` · `lib\dash_server.ps1` · `lib\dashboard.html` | The dashboard |
+| `lib\start.ps1` | Previous Korean guide, used if the dashboard cannot open |
+| `tests\` | Automated tests for developers (not needed to use the kit) |
 | `README.md` / `README.en.md` | Documentation (KO/EN) — this file |
 | `사용설명서.md` / `GUIDE.en.md` | Beginner guide (KO/EN) |
 | `LICENSE` / `NOTICE` | License · copyright notices |
@@ -148,14 +147,15 @@ After install, go to **`시작하기.bat` → [2] Use**, which opens the **Use m
 |---|---|
 | firebase-tools install folder | `C:\Users\<you>\AppData\Roaming\npm` (your folder; no admin) |
 | Login data | `C:\Users\<you>\.config\configstore\firebase-tools.json` |
-| Install log | `firebase_install.log` in the kit folder |
-| Uninstall log | `firebase_uninstall.log` in the kit folder |
+| Install log | `firebase_install.log` inside the kit folder (`%TEMP%` if the folder is not writable) |
+| Uninstall log | `firebase_uninstall.log` inside the kit folder (`%TEMP%` if the folder is not writable) |
+| Settings copy (only if you ask) | `firebase-tools.json.backup` in the kit folder; earlier copies as `.backup2`, `.backup3` … |
 
 ---
 
 ## 9. ⌨️ Commands (menu number ↔ real command)
 
-You **don't need to memorize commands.** Press a number and the kit runs it for you. The table below is just so you know what runs underneath.
+You **don't need to memorize commands.** Just click and the kit runs it for you. (The numbers are the `--classic` menu numbers.) The table below is just so you know what runs underneath.
 
 | Menu | What it does | Real command |
 |---|---|---|
@@ -194,8 +194,12 @@ You **don't need to memorize commands.** Press a number and the kit runs it for 
 | **`firebase ... not found`** (installed but not found) | Close **all** windows and run `시작하기.bat` in a **fresh window** (Windows needs a new window to see the new program) |
 | **`Can not reach the internet`** | Check Wi-Fi/internet and retry. On work/school networks, ask IT |
 | **`Install did not work`** | Open **`firebase_install.log`** in the folder and read the last line (antivirus / corporate network blocking is common) |
-| Scary English black window | **It's normal.** Don't close it; follow the Korean guide's explanation |
+| Scary English black window | **It's normal.** Don't close it; answer its questions |
+| A black window appears instead of the dashboard | Edge/Chrome could not be opened. Use the numbered menu; it does the same things |
 | Typed a wrong menu number | It just returns to the menu. No worries |
+| **"대시보드와 연결이 끊겼어요"** (dashboard disconnected) | Close the window and run the kit's bat file again |
+| Deploy or project list fails | Check **login** in the status chips → **pick project** → try again |
+| Install/uninstall fails at once and the folder name has `!` or `%` | Remove that character from the folder name and run again |
 
 ---
 
@@ -203,15 +207,16 @@ You **don't need to memorize commands.** Press a number and the kit runs it for 
 
 - **No administrator rights are needed for install or uninstall.** firebase-tools is installed/removed only in **your user folder** (`AppData\Roaming\npm`), so no Yes/No admin popup appears.
   - Exception: only when **Node.js is missing and auto-installed** may a Windows permission window appear once (to install the engine) → **[Yes]**, it's safe.
-- **Deploy** publishes your app **to the internet**, so the kit always requires you to type **`YES`** once more.
-- **Uninstall** keeps **your code files, Node.js, and your data on Google's servers** intact. It only removes firebase-tools and its settings/cache.
+- **Deploy** and **uninstall** ask for **one confirmation** (dashboard: one button / black window: `Y` + Enter; Enter alone cancels).
+- **Uninstall** keeps **no settings copy** unless you ask (dashboard: checkbox / black window: `B` + Enter). The copy (`firebase-tools.json.backup`, earlier ones `.backup2` …) **contains login data — do not share it.**
+- **Uninstall** keeps **your code files, Node.js, and your data on Google's servers** intact. It removes firebase-tools and its settings/cache, and also empties the npm temporary cache.
 
 ---
 
 ## 12. ❓ FAQ
 
 **Q. Do I need to memorize commands?**
-A. No. Just press numbers. (Advanced users can type their own in Use menu 25.)
+A. No. Just click. (Advanced users can open the "type your own" card.)
 
 **Q. Does it cost money?**
 A. This kit is **free** and unrelated to fees. However, **Firebase itself** may incur Google charges (Blaze plan) with heavy usage — check the Google console.
@@ -252,9 +257,10 @@ A. For install, login, and deploy, yes. Some things (like checking an installed 
 
 - **Environment variables:** **None** to set. The kit only uses Windows defaults (`%APPDATA%`, `%USERPROFILE%`). (No API key needed up front — login is done via the browser.)
 - **Build:** **No build step.** Everything runs directly as `.bat` / `.ps1` scripts.
-- **Test / verify:** Run `시작하기.bat`; if the **[Your PC status]** panel correctly shows Node/Firebase/login state, it works. After install, verify with `firebase --version`.
+- **Test / verify:** developers run `powershell -NoProfile -ExecutionPolicy Bypass -File tests\dashboard.tests.ps1` (it uses fake tools, so nothing is really installed or deployed). Users run `시작하기.bat`; if the status chips correctly show Node/Firebase/login state, it works. After install, verify with `firebase --version`.
+- **Deployment:** the kit itself has nothing to deploy (it is a program you download as a ZIP). To publish your own app, follow steps 4–5 in [6. How to Run & Use](#6-how-to-run--use).
 - **Security:** No admin rights required, no external server, no secrets/keys included (local only). The install log (`firebase_install.log`) is not committed (handled by .gitignore).
-- **Operations:** Update the tool via Use menu **5**. On problems, check the last line of `firebase_install.log`.
+- **Operations:** Update the tool with the dashboard update card (black-window menu **5**). On problems, check the last line of `firebase_install.log`. A deploy longer than 30 minutes is stopped (use black-window menu **15** then).
 
 ---
 

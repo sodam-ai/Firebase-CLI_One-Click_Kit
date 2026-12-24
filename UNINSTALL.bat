@@ -1,5 +1,13 @@
 @echo off
 chcp 949 >nul
+
+REM === Double click opens the dashboard window. "--classic" keeps this black window ===
+if /i "%~1"=="--classic" goto :CLASSIC
+if not exist "%~dp0lib\dash_launch.ps1" goto :CLASSIC
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dash_launch.ps1" -Screen uninstall
+if "%errorlevel%"=="0" exit /b 0
+:CLASSIC
+
 setlocal EnableDelayedExpansion
 title Firebase Tools - Safe Uninstaller (안전 제거)
 
@@ -20,6 +28,8 @@ cd /d "%SCRIPT_DIR%"
 
 REM === Log file for the uninstall ===
 set "LOG_FILE=%SCRIPT_DIR%\firebase_uninstall.log"
+rem a log we cannot write would silently skip every command that appends to it
+(call ) 2>nul >>"%LOG_FILE%" || set "LOG_FILE=%TEMP%\firebase_uninstall.log"
 
 REM === Add npm global folder to PATH for this session ===
 set "NPM_PREFIX="
@@ -30,7 +40,7 @@ if defined NPM_PREFIX set "PATH=%NPM_PREFIX%;%PATH%"
 REM === Start uninstall log ===
 echo Firebase Tools uninstall log > "%LOG_FILE%" 2>nul
 echo Started at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-echo Folder: %SCRIPT_DIR% >> "%LOG_FILE%" 2>nul
+echo Folder: !SCRIPT_DIR! >> "%LOG_FILE%" 2>nul
 
 echo.
 echo ==============================================
@@ -52,24 +62,26 @@ echo    - Your code projects            (내 코드 파일)
 echo    - Node.js and npm               (Node.js 와 npm)
 echo    - Firebase data on Google       (구글 서버의 데이터)
 echo.
-echo  Folder / 폴더: %SCRIPT_DIR%
-echo  Log file / 기록: firebase_uninstall.log
+echo  Folder / 폴더: !SCRIPT_DIR!
+echo  Log file / 기록: !LOG_FILE!
 echo ==============================================
 echo.
 
 set "CONFIRM="
-set /p "CONFIRM=Type YES to remove / 지우려면 YES 입력: "
+REM A settings copy holds login data, so none is kept unless asked for
+set "BACKUP_ANS=N"
+if defined KIT_GUI set "CONFIRM=%KIT_ANS_CONFIRM%"
+if not defined KIT_GUI echo  Y = remove    B = keep a settings copy, then remove    Enter = cancel
+if not defined KIT_GUI echo  Y = 지우기    B = 설정 사본을 남기고 지우기    Enter = 취소
+if not defined KIT_GUI set /p "CONFIRM=Y / B + Enter: "
 
-if /i not "!CONFIRM!"=="YES" goto :CANCELLED
+if /i "!CONFIRM!"=="B" set "BACKUP_ANS=Y"& goto :CONFIRMED
+if /i "!CONFIRM!"=="Y" goto :CONFIRMED
+if /i "!CONFIRM!"=="YES" goto :CONFIRMED
+goto :CANCELLED
 
-echo.
-echo Do you want to keep a backup of your Firebase settings?
-echo (Firebase 설정을 백업해 둘까요?)
-echo This saves a copy of firebase-tools.json in this folder.
-echo (이 폴더에 설정 파일 사본을 남깁니다.)
-echo.
-set "BACKUP_ANS="
-set /p "BACKUP_ANS=Type Y for yes or N for no / 예는 Y, 아니오는 N: "
+:CONFIRMED
+if defined KIT_GUI if defined KIT_ANS_BACKUP set "BACKUP_ANS=%KIT_ANS_BACKUP%"
 if /i not "!BACKUP_ANS!"=="Y" goto :SKIP_BACKUP
 
 set "FB_JSON_SRC=%USERPROFILE%\.config\configstore\firebase-tools.json"
@@ -79,10 +91,23 @@ echo (백업할 설정 파일이 없어 건너뜁니다.)
 goto :SKIP_BACKUP
 
 :DO_BACKUP
-copy /Y "%FB_JSON_SRC%" "%SCRIPT_DIR%\firebase-tools.json.backup" >nul 2>&1
-echo Backup saved to: %SCRIPT_DIR%\firebase-tools.json.backup
-echo (백업 저장 완료)
-echo Backup: %SCRIPT_DIR%\firebase-tools.json.backup >> "%LOG_FILE%" 2>nul
+rem keep earlier copies: move the previous one to the next free number first
+set "BK=%SCRIPT_DIR%\firebase-tools.json.backup"
+if not exist "%BK%" goto :BK_COPY
+set /a BKN=1
+:BK_NEXT
+set /a BKN+=1
+if exist "%BK%%BKN%" goto :BK_NEXT
+copy "%BK%" "%BK%%BKN%" >nul 2>&1
+if errorlevel 1 goto :BACKUP_FAILED
+echo Earlier copy kept as: !BK!!BKN!
+echo (이전 사본도 남겨 뒀습니다. 여기에도 로그인 정보가 들어 있습니다)
+:BK_COPY
+copy /Y "%FB_JSON_SRC%" "%BK%" >nul 2>&1
+if errorlevel 1 goto :BACKUP_FAILED
+echo Backup saved to: !SCRIPT_DIR!\firebase-tools.json.backup
+echo (백업 저장 완료. 로그인 정보가 들어 있으니 남에게 주지 마세요)
+echo Backup: !SCRIPT_DIR!\firebase-tools.json.backup >> "%LOG_FILE%" 2>nul
 
 :SKIP_BACKUP
 echo.
@@ -91,6 +116,7 @@ echo.
 
 REM === Track disk usage before/after for "freed" display ===
 set "FREED_KB=0"
+set "CLEAN_FAIL="
 
 REM === Step 1: Logout ===
 echo [Step 1 of 6] Logging out of Firebase... (1/6: 로그아웃)
@@ -101,7 +127,14 @@ goto :STEP_2
 
 :DO_LOGOUT_NOW
 call firebase logout >nul 2>&1
+if errorlevel 1 goto :LOGOUT_WARN
 echo    You are logged out.   [OK]   (로그아웃 완료)
+goto :STEP_2
+
+:LOGOUT_WARN
+set "CLEAN_FAIL=1"
+echo    [WARN] Logout failed. (로그아웃에 실패했습니다.)
+echo LOGOUT failed >> "%LOG_FILE%" 2>nul
 
 :STEP_2
 REM === Step 2: Uninstall npm package ===
@@ -131,8 +164,10 @@ goto :CLEAN_2
 
 :CLEAN_FB_CONFIG
 rmdir /s /q "%FB_CONFIG%" 2>nul
-echo    Removed: %FB_CONFIG%   (지움)
-echo Removed: %FB_CONFIG% >> "%LOG_FILE%" 2>nul
+if exist "%FB_CONFIG%" set "CLEAN_FAIL=1"
+if exist "%FB_CONFIG%" echo    [WARN] Could not remove: %FB_CONFIG%
+if not exist "%FB_CONFIG%" echo    Removed: %FB_CONFIG%   (지움)
+if not exist "%FB_CONFIG%" echo Removed: %FB_CONFIG% >> "%LOG_FILE%" 2>nul
 
 :CLEAN_2
 set "FB_JSON=%USERPROFILE%\.config\configstore\firebase-tools.json"
@@ -142,8 +177,10 @@ goto :CLEAN_3
 
 :CLEAN_FB_JSON
 del /f /q "%FB_JSON%" 2>nul
-echo    Removed: %FB_JSON%   (지움)
-echo Removed: %FB_JSON% >> "%LOG_FILE%" 2>nul
+if exist "%FB_JSON%" set "CLEAN_FAIL=1"
+if exist "%FB_JSON%" echo    [WARN] Could not remove: %FB_JSON%
+if not exist "%FB_JSON%" echo    Removed: %FB_JSON%   (지움)
+if not exist "%FB_JSON%" echo Removed: %FB_JSON% >> "%LOG_FILE%" 2>nul
 
 :CLEAN_3
 REM === Step 4: Clean cache folders (LocalAppData and .cache) ===
@@ -157,8 +194,10 @@ goto :CLEAN_5
 
 :CLEAN_FB_CACHE
 rmdir /s /q "%FB_CACHE%" 2>nul
-echo    Removed: %FB_CACHE%   (지움)
-echo Removed: %FB_CACHE% >> "%LOG_FILE%" 2>nul
+if exist "%FB_CACHE%" set "CLEAN_FAIL=1"
+if exist "%FB_CACHE%" echo    [WARN] Could not remove: %FB_CACHE%
+if not exist "%FB_CACHE%" echo    Removed: %FB_CACHE%   (지움)
+if not exist "%FB_CACHE%" echo Removed: %FB_CACHE% >> "%LOG_FILE%" 2>nul
 
 :CLEAN_5
 set "FB_CACHE2=%USERPROFILE%\.cache\firebase"
@@ -168,16 +207,27 @@ goto :CLEAN_6
 
 :CLEAN_FB_CACHE2
 rmdir /s /q "%FB_CACHE2%" 2>nul
-echo    Removed: %FB_CACHE2%   (지움)
-echo Removed: %FB_CACHE2% >> "%LOG_FILE%" 2>nul
+if exist "%FB_CACHE2%" set "CLEAN_FAIL=1"
+if exist "%FB_CACHE2%" echo    [WARN] Could not remove: %FB_CACHE2%
+if not exist "%FB_CACHE2%" echo    Removed: %FB_CACHE2%   (지움)
+if not exist "%FB_CACHE2%" echo Removed: %FB_CACHE2% >> "%LOG_FILE%" 2>nul
 
 :CLEAN_6
 REM === Step 5: Clean npm cache ===
 echo.
 echo [Step 5 of 6] Cleaning npm cache... (5/6: npm 캐시 정리)
 call npm cache clean --force >nul 2>&1
+if errorlevel 1 goto :CACHE_WARN
 echo    npm cache cleaned.   [OK]   (npm 캐시 정리됨)
 echo npm cache cleaned >> "%LOG_FILE%" 2>nul
+goto :STEP_6
+
+:CACHE_WARN
+set "CLEAN_FAIL=1"
+echo    [WARN] npm cache clean failed. (npm 캐시 정리에 실패했습니다.)
+echo npm cache clean failed >> "%LOG_FILE%" 2>nul
+
+:STEP_6
 
 REM === Step 6: Verify removal ===
 echo.
@@ -191,6 +241,7 @@ if defined NPM_PREFIX set "PATH=%NPM_PREFIX%;%PATH%"
 
 where firebase >nul 2>&1
 if %errorlevel% EQU 0 goto :STILL_THERE
+if defined CLEAN_FAIL goto :PARTIAL
 echo    All clean! Firebase Tools is gone.   [OK]   (깨끗이 제거됨)
 echo Finished at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
 
@@ -213,8 +264,28 @@ echo  (다시 쓰려면 INSTALL.bat 을 실행하세요.)
 echo.
 echo ==============================================
 echo.
-pause
+if not defined KIT_GUI pause
 exit /b 0
+
+
+:PARTIAL
+echo.
+echo    [WARN] The program is gone, but some items could not be cleaned.
+echo    (프로그램은 지웠지만 일부 항목을 정리하지 못했습니다.)
+echo    Close other windows and run UNINSTALL.bat again.
+echo    (다른 창을 닫고 UNINSTALL.bat 을 다시 실행하세요.)
+echo PARTIAL at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
+if not defined KIT_GUI pause
+exit /b 10
+
+
+:BACKUP_FAILED
+echo.
+echo    [ERROR] Backup failed. Nothing was removed.
+echo    (설정 백업에 실패했습니다. 아무것도 지우지 않았습니다.)
+echo BACKUP_FAILED at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
+if not defined KIT_GUI pause
+exit /b 8
 
 
 :STILL_THERE
@@ -232,7 +303,7 @@ echo    4) If it shows a path, type:         (경로가 보이면 아래 입력)
 echo         npm uninstall -g firebase-tools
 echo.
 echo STILL_THERE at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
+if not defined KIT_GUI pause
 exit /b 5
 
 
@@ -245,16 +316,16 @@ echo    then run UNINSTALL.bat one more time.
 echo    (Node.js 를 설치한 뒤 다시 실행하세요.)
 echo.
 echo NO_NPM_UNINSTALL at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
+if not defined KIT_GUI pause
 exit /b 2
 
 
 :CANCELLED
 echo.
-echo You did not type YES. (YES 를 입력하지 않았습니다.)
+echo Not confirmed. (Y 를 입력하지 않았습니다.)
 echo Uninstall was cancelled. Nothing was changed.
 echo (제거를 취소했습니다. 아무것도 바뀌지 않았습니다.)
 echo.
 echo CANCELLED at %DATE% %TIME% >> "%LOG_FILE%" 2>nul
-pause
-exit /b 0
+if not defined KIT_GUI pause
+exit /b 9
