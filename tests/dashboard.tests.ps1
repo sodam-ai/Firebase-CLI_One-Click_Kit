@@ -78,7 +78,7 @@ function New-Psi($sb, [hashtable]$extra, [string]$file, [string]$arguments) {
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardInput = $true
-    foreach ($k in @('KIT_GUI', 'KIT_ANS_NODE', 'KIT_ANS_CONFIRM', 'KIT_ANS_BACKUP', 'FAKE_FAIL', 'FAKE_SLEEP', 'KIT_NO_BROWSER', 'KIT_NO_WINDOW', 'KIT_HIDE_WINDOW', 'KIT_READY_SECONDS', 'KIT_LIMIT_SECONDS', 'FAKE_PROJECT', 'NoDefaultCurrentDirectoryInExePath')) {
+    foreach ($k in @('KIT_GUI', 'KIT_ANS_NODE', 'KIT_ANS_CONFIRM', 'KIT_ANS_BACKUP', 'FAKE_FAIL', 'FAKE_SLEEP', 'KIT_NO_BROWSER', 'KIT_NO_WINDOW', 'KIT_HIDE_WINDOW', 'KIT_READY_SECONDS', 'KIT_LIMIT_SECONDS', 'FAKE_PROJECT', 'FAKE_NODE', 'NoDefaultCurrentDirectoryInExePath')) {
         $psi.EnvironmentVariables.Remove($k)
     }
     foreach ($k in $sb.Env.Keys) { $psi.EnvironmentVariables[$k] = [string]$sb.Env[$k] }
@@ -934,6 +934,14 @@ Test 'every batch file turns off current-folder program lookup first' {
         $t = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::GetEncoding(949))
         $at = $t.IndexOf('set "NoDefaultCurrentDirectoryInExePath=1"')
         Assert ($at -ge 0 -and $at -lt 400) "$($f.Name) does not set it at the top"
+    }
+}
+
+Test 'install warns when Node is older than firebase-tools needs' {
+    foreach ($row in @(@('v20.11.0', $true), @('v22.0.0', $false))) {
+        $sb = New-Sandbox
+        $r = Invoke-Bat $sb 'INSTALL.bat' @{ FAKE_NODE = $row[0] }
+        AssertEq ($r.out -match '22 or newer') $row[1] "warning for $($row[0])"
     }
 }
 

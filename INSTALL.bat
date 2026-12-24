@@ -83,9 +83,9 @@ echo Node.js: !NODE_VER! >> "%LOG_FILE%" 2>nul
 REM Parse major version (strip leading v) and warn if old
 set "NODE_MAJOR=!NODE_VER:v=!"
 for /f "tokens=1 delims=." %%A in ("!NODE_MAJOR!") do set "NODE_MAJOR=%%A"
-if !NODE_MAJOR! LSS 18 (
-    echo    [WARN] Your Node.js is old. Firebase likes 20 or newer.
-    echo    [WARN] Node.js 버전이 낮습니다. 20 이상을 권장합니다.
+if !NODE_MAJOR! LSS 22 (
+    echo    [WARN] Your Node.js is old. Firebase tools need 22 or newer.
+    echo    [WARN] Node.js 버전이 낮습니다. 22 이상이 필요합니다.
 )
 
 REM === Step 2: npm check ===
